@@ -22,7 +22,7 @@ resource "aws_security_group" "jenkinsDemoGitea_sg_web" {
 
   # IPv6 SSH access
   dynamic "ingress" {
-    for_each = [for ip in var.admin_ips : ip if can(regex(":", ip))]
+    for_each = [for ip in var.admin_ips : replace(ip, "/32", "/128") if can(regex(":", ip))]
     content {
       description      = "Allow SSH from authorized admin IPs (IPv6)"
       from_port        = 22
