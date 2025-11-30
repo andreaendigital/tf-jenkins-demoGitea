@@ -63,9 +63,36 @@ graph TB
 - **Application Load Balancer**: Distributes HTTP traffic (port 80) to Jenkins on port 8080
 - **EC2 Instance**: t3.small instance running Amazon Linux 2023 with Jenkins pre-installed
 - **Security Groups**:
-  - Web SG: Allows SSH (22), HTTP (80), and HTTPS (443)
-  - Jenkins SG: Allows Jenkins UI access (8080)
+  - **ALB SG**: Allows HTTP (80) and HTTPS (443) from internet (0.0.0.0/0)
+  - **EC2 SSH SG**: Allows SSH (22) only from authorized admin IPs (configured via AWS SSM)
+  - **Jenkins SG**: Allows port 8080 only from ALB Security Group (not from internet)
 - **Internet Gateway**: Enables public internet access for the VPC
+
+### 🔐 Security Architecture
+
+This project implements **defense-in-depth** security with multiple layers:
+
+```
+Internet (0.0.0.0/0)
+    ↓
+[ALB Security Group] ← HTTP/HTTPS allowed from anywhere
+    ↓
+Application Load Balancer
+    ↓
+[Jenkins Security Group] ← Port 8080 ONLY from ALB (not internet)
+    ↓
+EC2 Jenkins Instance
+    ↑
+[SSH Security Group] ← SSH ONLY from authorized admin IPs (SSM Parameter Store)
+    ↑
+Admin IPs only (configured in AWS SSM)
+```
+
+**Key Security Features:**
+- ✅ **SSH restricted to admin IPs**: Only authorized administrators can SSH (stored securely in AWS SSM Parameter Store)
+- ✅ **Jenkins not directly exposed**: Port 8080 only accepts traffic from ALB, not from internet
+- ✅ **ALB as single entry point**: All web traffic goes through load balancer
+- ✅ **No hardcoded IPs**: Sensitive IP addresses stored in AWS SSM or local config files (.gitignore)
 
 ### 📋 Architectural Decisions for Academic Context
 
@@ -172,12 +199,127 @@ ssh-keygen -t rsa -b 4096 -f ~/.ssh/aws_ec2_terraform -N ""
 cat ~/.ssh/aws_ec2_terraform.pub
 ```
 
-### Step 4: Configure Terraform variables
+### Step 4: Configure Admin IPs for SSH Access 🔐
+
+**IMPORTANT**: This project uses **AWS SSM Parameter Store** to securely manage which IP addresses can SSH into the Jenkins server. You have two configuration options:
+
+#### **Option A: AWS SSM Parameter Store** (Recommended for teams)
+
+This stores your admin IPs securely in AWS and keeps them out of your git repository.
+
+**4.1. Create the SSM Parameter in AWS**
+
+```bash
+# First, find your current public IP address:
+# Linux/Mac:
+curl https://api.ipify.org
+
+# Windows PowerShell:
+Invoke-WebRequest -Uri https://api.ipify.org | Select-Object -ExpandProperty Content
+
+# Then create the SSM parameter with your IP (replace YOUR_IP with the actual IP):
+aws ssm put-parameter \
+    --name "/jenkins/admin_ips" \
+    --value "YOUR_IP/32" \
+    --type "StringList" \
+    --description "IP addresses allowed for SSH access to Jenkins" \
+    --region us-east-1 \
+    --profile terraform-user
+```
+
+**Example:**
+```bash
+# If your IP is 203.0.113.45:
+aws ssm put-parameter \
+    --name "/jenkins/admin_ips" \
+    --value "203.0.113.45/32" \
+    --type "StringList" \
+    --description "IP addresses allowed for SSH access to Jenkins" \
+    --region us-east-1 \
+    --profile terraform-user
+```
+
+**4.2. Add Team Member IPs** (Optional)
+
+```bash
+# To add multiple IPs (comma-separated, no spaces):
+aws ssm put-parameter \
+    --name "/jenkins/admin_ips" \
+    --value "203.0.113.45/32,198.51.100.78/32" \
+    --type "StringList" \
+    --description "IP addresses allowed for SSH access to Jenkins" \
+    --region us-east-1 \
+    --profile terraform-user \
+    --overwrite
+```
+
+**4.3. Verify the Parameter**
+
+```bash
+aws ssm get-parameter --name "/jenkins/admin_ips" --profile terraform-user
+```
+
+**4.4. Required IAM Permissions**
+
+Your `terraform-user` needs these permissions to read the parameter:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ssm:GetParameter",
+        "ssm:GetParameters"
+      ],
+      "Resource": "arn:aws:ssm:us-east-1:*:parameter/jenkins/*"
+    }
+  ]
+}
+```
+
+To add this policy:
+1. Go to AWS Console → IAM → Users → terraform-user
+2. Click "Add permissions" → "Create inline policy"
+3. Switch to JSON tab and paste the above policy
+4. Name it: `JenkinsSSMReadAccess`
+
+---
+
+#### **Option B: Local Configuration File** (For development/testing)
+
+If you prefer not to use SSM or are testing locally:
+
+**4.1. Copy the example configuration:**
+
+```bash
+cp terraform.tfvars.local.example terraform.tfvars.local
+```
+
+**4.2. Edit `terraform.tfvars.local`:**
+
+```hcl
+# Disable SSM and use local configuration
+use_ssm_for_admin_ips = false
+
+# Add your IP address (find it with: curl https://api.ipify.org)
+admin_ips_fallback = [
+  "203.0.113.45/32",   # Your IP
+  "198.51.100.78/32"   # Team member IP
+]
+```
+
+**Note**: `terraform.tfvars.local` is in `.gitignore` and will NOT be committed to version control.
+
+---
+
+### Step 5: Configure Terraform variables
 
 Update `terraform.tfvars` with your settings:
 
 ```hcl
-# Required: Your SSH public key (copy from above command)
+# Required: Your SSH public key (copy from Step 3)
 public_key = "ssh-rsa AAAAB3Nza... your-key-here"
 
 # Optional: Update if using different region or AMI
@@ -185,10 +327,10 @@ ec2_ami_id = "ami-0157af9aea2eef346"  # Amazon Linux 2023 in us-east-1
 
 # Optional: Customize VPC and subnet CIDRs if needed
 vpc_cidr = "10.0.0.0/16"
-cidr_public_subnet = ["10.0.1.0/24", "10.0.2.0/24"]
+cidr_public_subnet = ["10.0.1.0/24"]
 ```
 
-### Step 5: Initialize and deploy
+### Step 6: Initialize and deploy
 
 ```bash
 # Initialize Terraform (downloads providers)
@@ -203,7 +345,7 @@ terraform apply
 # Note: Deployment takes ~5-10 minutes
 ```
 
-### Step 6: Access Jenkins
+### Step 7: Access Jenkins
 
 After deployment, get the connection details:
 
@@ -228,7 +370,7 @@ http://<alb-dns-name>
 http://<ec2-public-ip>:8080
 ```
 
-### Step 7: Get Jenkins initial password
+### Step 8: Get Jenkins initial password
 
 Connect via SSH and retrieve the initial admin password:
 
