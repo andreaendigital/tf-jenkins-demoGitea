@@ -17,16 +17,16 @@ variable "lb_target_group_attachment_port" {}
 
 #Output: DNS name of the load Balancer
 output "aws_lb_dns_name" {
-  value = aws_lb.demoCar_1_lb.dns_name
+  value = aws_lb.jenkinsDemoGitea_lb.dns_name
 }
 
 #Output:Zone ID of the Load Balancer
 output "aws_lb_zone_id" {
-  value = aws_lb.demoCar_1_lb.zone_id
+  value = aws_lb.jenkinsDemoGitea_lb.zone_id
 }
 
 #Resource: Application Load Balancer
-resource "aws_lb" "demoCar_1_lb" {
+resource "aws_lb" "jenkinsDemoGitea_lb" {
   name               = var.lb_name
   internal           = var.is_external
   load_balancer_type = var.lb_type
@@ -37,7 +37,7 @@ resource "aws_lb" "demoCar_1_lb" {
 
   tags = {
     Name        = var.tag_name
-    Project     = "demoCar_1"
+    Project     = "jenkinsDemoGitea"
     CreatedBy   = "Terraform"
     Purpose     = "Jenkins CI/CD"
     CostCenter  = "FreeTier"
@@ -46,15 +46,15 @@ resource "aws_lb" "demoCar_1_lb" {
 }
 
 # Resource: Attach EC2 instance to target group
-resource "aws_lb_target_group_attachment" "demoCar1_lb_target_group_attachment" {
+resource "aws_lb_target_group_attachment" "jenkinsDemoGitea_lb_target_group_attachment" {
   target_group_arn = var.lb_target_group_arn
   target_id        = var.ec2_instance_id 
   port             = var.lb_target_group_attachment_port
 }
 
 # Resource: HTTP listener
-resource "aws_lb_listener" "demoCar_1_lb_listener" {
-  load_balancer_arn = aws_lb.demoCar_1_lb.arn
+resource "aws_lb_listener" "jenkinsDemoGitea_lb_listener" {
+  load_balancer_arn = aws_lb.jenkinsDemoGitea_lb.arn
   port              = var.lb_listner_port
   protocol          = var.lb_listner_protocol
 
@@ -82,5 +82,5 @@ resource "aws_lb_listener" "demoCar_1_lb_https_listner" {
 }
 */
 
-# HTTPS listener block is disabled for demoCar_1 (no Route 53 or ACM certificate used).
+# HTTPS listener block is disabled for jenkinsDemoGitea (no Route 53 or ACM certificate used).
 # Uncomment and configure if HTTPS is required in future iterations.

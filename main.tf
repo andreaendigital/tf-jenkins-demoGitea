@@ -1,6 +1,6 @@
 # Networking module: creates VPC, public and private subnets in us-east-1
 module "networking" {
-  source               = "./networking"
+  source               = "./modules/networking.tf"
   vpc_cidr             = var.vpc_cidr
   vpc_name             = var.vpc_name
   cidr_public_subnet   = var.cidr_public_subnet
@@ -11,7 +11,7 @@ module "networking" {
 
 #Security group module: enables SSH, HTTP, HTTPS and Jenkins port access
 module "security_group" {
-  source              = "./security-groups"
+  source              = "./modules/security-groups.tf"
   ec2_sg_name         = "SG for EC2 to enable SSH(22), HTTPS(443) and HTTP(80)"
   vpc_id              = module.networking.jenkinsDemoGitea_vpc_id
   ec2_jenkins_sg_name = "Allow port 8080 for jenkins"
@@ -19,7 +19,7 @@ module "security_group" {
 
 # Jenkins EC2 instance module: deploys Jenkins on Amazon Linux with user_data script
 module "jenkins" {
-  source                    = "./jenkins"
+  source                    = "./modules/jenkins.tf"
   ami_id                    = var.ec2_ami_id
   instance_type             = "t3.small" # Free Tier compatible
   tag_name                  = "Jenkins:Amazon Linux EC2"
@@ -35,7 +35,7 @@ sg_for_jenkins = [
 
 # Target group for Jenkins EC2 instance
 module "lb_target_group" {
-  source                   = "./load-balancer-target-group"
+  source                   = "./modules/load-balancer-target-group.tf"
   lb_target_group_name     = "jenkinsDemoGitea-lb-target-group"
   lb_target_group_port     = 8080
   lb_target_group_protocol = "HTTP"
@@ -45,7 +45,7 @@ module "lb_target_group" {
 
 # Application Load Balancer module
 module "alb" {
-  source                    = "./load-balancer"
+  source                    = "./modules/load-balancer.tf"
   lb_name                   = "jenkinsDemoGitea-alb"
   is_external               = false
   lb_type                   = "application"
