@@ -4,6 +4,7 @@ variable "lb_target_group_port" {}
 variable "lb_target_group_protocol" {}
 variable "vpc_id" {}
 variable "ec2_instance_id" {}
+variable "common_tags" {}
 
 # Output: ARN del target group
 output "jenkinsDemoGitea_lb_target_group_arn" {
@@ -27,13 +28,10 @@ resource "aws_lb_target_group" "jenkinsDemoGitea_lb_target_group" {
     matcher             = "200" # has to be HTTP 200 or fails
   }
 
-  tags = {
-    Name        = var.lb_target_group_name
-    Project     = "jenkinsDemoGitea"
-    CreatedBy   = "Terraform"
-    Purpose     = "Jenkins CI/CD"
-    CostCenter  = "FreeTier"
-  }
+  tags = merge(var.common_tags, {
+    Name    = var.lb_target_group_name
+    Purpose = "Jenkins CI/CD"
+  })
 
 
 }

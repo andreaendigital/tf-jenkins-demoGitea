@@ -2,6 +2,7 @@
 variable "ec2_sg_name" {}
 variable "vpc_id" {}
 variable "ec2_jenkins_sg_name" {}
+variable "common_tags" {}
 
 # Output: SG ID for SSH/HTTP/HTTPS
 output "sg_jenkinsDemoGitea_web_id" {
@@ -51,13 +52,10 @@ resource "aws_security_group" "jenkinsDemoGitea_sg_web" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = {
-    Name        = var.ec2_sg_name
-    Project     = "jenkinsDemoGitea"
-    CreatedBy   = "Terraform"
-    Purpose     = "Web access (SSH, HTTP, HTTPS)"
-    CostCenter  = "FreeTier"
-  }
+  tags = merge(var.common_tags, {
+    Name    = var.ec2_sg_name
+    Purpose = "Web access (SSH, HTTP, HTTPS)"
+  })
 }
 
 # Security Group: Allow Jenkins (8080)
@@ -82,11 +80,8 @@ resource "aws_security_group" "jenkinsDemoGitea_sg_jenkins" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  tags = {
-    Name        = var.ec2_jenkins_sg_name
-    Project     = "jenkinsDemoGitea"
-    CreatedBy   = "Terraform"
-    Purpose     = "Jenkins UI access"
-    CostCenter  = "FreeTier"
-  }
+  tags = merge(var.common_tags, {
+    Name    = var.ec2_jenkins_sg_name
+    Purpose = "Jenkins UI access"
+  })
 }

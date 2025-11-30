@@ -12,8 +12,9 @@ variable "lb_listner_protocol" {}
 variable "lb_listner_default_action" {}
 #variable "lb_https_listner_port" {}
 #variable "lb_https_listner_protocol" {}
-#variable "demoCar_1_acm_arn" {}
+#variable "jenkinsDemoGitea_acm_arn" {}
 variable "lb_target_group_attachment_port" {}
+variable "common_tags" {}
 
 #Output: DNS name of the load Balancer
 output "aws_lb_dns_name" {
@@ -35,13 +36,10 @@ resource "aws_lb" "jenkinsDemoGitea_lb" {
 
   enable_deletion_protection = false
 
-  tags = {
-    Name        = var.tag_name
-    Project     = "jenkinsDemoGitea"
-    CreatedBy   = "Terraform"
-    Purpose     = "Jenkins CI/CD"
-    CostCenter  = "FreeTier"
-  }
+  tags = merge(var.common_tags, {
+    Name    = var.tag_name
+    Purpose = "Jenkins CI/CD"
+  })
 
 }
 

@@ -4,6 +4,7 @@ variable "vpc_name" {}
 variable "cidr_public_subnet" {}
 variable "availability_zones" {}
 variable "cidr_private_subnet" {}
+variable "common_tags" {}
 
 # Output VPC and subnet metadata for reuse in other modules
 output "jenkinsDemoGitea_vpc_id" {
@@ -22,9 +23,9 @@ output "public_subnet_cidr_block" {
 # Setup VPC with the specified CIDR block
 resource "aws_vpc" "jenkinsDemoGitea_vpc_us_east_1" {
   cidr_block = var.vpc_cidr
-  tags = {
+  tags = merge(var.common_tags, {
     Name = var.vpc_name
-  }
+  })
 }
 
 
@@ -35,9 +36,9 @@ resource "aws_subnet" "jenkinsDemoGitea_public_subnets" {
   cidr_block        = element(var.cidr_public_subnet, count.index)
   availability_zone = element(var.availability_zones, count.index)
 
-  tags = {
+  tags = merge(var.common_tags, {
     Name = "jenkinsDemoGitea-public-subnet-${count.index + 1}"
-  }
+  })
 }
 
 
@@ -48,18 +49,18 @@ resource "aws_subnet" "jenkinsDemoGitea_private_subnets" {
   cidr_block        = element(var.cidr_private_subnet, count.index)
   availability_zone = element(var.availability_zones, count.index)
 
-  tags = {
+  tags = merge(var.common_tags, {
     Name = "jenkinsDemoGitea-private-subnet-${count.index + 1}"
-  }
+  })
 }
 
 
 # Setup Internet Gateway for public subnets
 resource "aws_internet_gateway" "jenkinsDemoGitea_public_internet_gateway" {
   vpc_id = aws_vpc.jenkinsDemoGitea_vpc_us_east_1.id
-  tags = {
+  tags = merge(var.common_tags, {
     Name = "jenkinsDemoGitea-igw"
-  }
+  })
 }
 
 
@@ -70,9 +71,9 @@ resource "aws_route_table" "jenkinsDemoGitea_public_route_table" {
     cidr_block = "0.0.0.0/0"              # Default route to internet
     gateway_id = aws_internet_gateway.jenkinsDemoGitea_public_internet_gateway.id
   }
-  tags = {
+  tags = merge(var.common_tags, {
     Name = "jenkinsDemoGitea-public-rt"
-  }
+  })
 }
 
 
@@ -87,9 +88,9 @@ resource "aws_route_table_association" "jenkinsDemoGitea_public_rt_subnet_associ
 resource "aws_route_table" "jenkinsDemoGitea_private_subnets" {
   vpc_id = aws_vpc.jenkinsDemoGitea_vpc_us_east_1.id
   #depends_on = [aws_nat_gateway.nat_gateway]
-  tags = {
+  tags = merge(var.common_tags, {
     Name = "jenkinsDemoGitea-private-rt"
-  }
+  })
 }
 
 # Private Route Table and private Subnet Association

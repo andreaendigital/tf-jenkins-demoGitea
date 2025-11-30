@@ -7,6 +7,7 @@ variable "subnet_id" {}
 variable "sg_for_jenkins" {}
 variable "enable_public_ip_address" {}
 variable "user_data_install_jenkins" {}
+variable "common_tags" {}
 
 # Output: SSH connection string (customized for Windows user Andrea)
 output "ssh_connection_string_for_ec2" {
@@ -37,13 +38,10 @@ resource "aws_instance" "jenkins_ec2_instance" {
   associate_public_ip_address = var.enable_public_ip_address
   user_data                   = var.user_data_install_jenkins
 
-  tags = {
-    Name        = var.tag_name
-    Project     = "jenkinsDemoGitea"
-    CreatedBy   = "Terraform"
-    Purpose     = "Jenkins CI/CD"
-    CostCenter  = "FreeTier"
-  }
+  tags = merge(var.common_tags, {
+    Name    = var.tag_name
+    Purpose = "Jenkins CI/CD"
+  })
 
 
   metadata_options {

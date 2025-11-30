@@ -47,3 +47,15 @@ variable "ec2_ami_id" {
   type        = string
   description = "AMI ID for Amazon Linux 2023"
 }
+
+# Common tags applied to all AWS resources
+variable "common_tags" {
+  type        = map(string)
+  description = "Common tags to be applied to all resources for consistency and cost tracking"
+  default = {
+    Project     = "jenkinsDemoGitea"
+    CreatedBy   = "Terraform"
+    Environment = "demo"
+    CostCenter  = "FreeTier"
+  }
+}
