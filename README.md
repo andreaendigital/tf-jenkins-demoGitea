@@ -25,11 +25,6 @@ graph TB
                 PrivSub1["Private Subnet<br/>10.0.3.0/24"]
             end
 
-            subgraph AZ2["📍 Availability Zone: us-east-1b"]
-                PubSub2["Public Subnet<br/>10.0.2.0/24"]
-                PrivSub2["Private Subnet<br/>10.0.4.0/24"]
-            end
-
             ALB["⚖️ Application Load Balancer<br/>(Port 80)"]
 
             subgraph SecurityGroups["🔒 Security Groups"]
@@ -64,13 +59,71 @@ graph TB
 
 ### Key Components
 
-- **VPC (10.0.0.0/16)**: Isolated network with public and private subnets across two availability zones
+- **VPC (10.0.0.0/16)**: Isolated network with public and private subnets in a single availability zone
 - **Application Load Balancer**: Distributes HTTP traffic (port 80) to Jenkins on port 8080
 - **EC2 Instance**: t3.small instance running Amazon Linux 2023 with Jenkins pre-installed
 - **Security Groups**:
   - Web SG: Allows SSH (22), HTTP (80), and HTTPS (443)
   - Jenkins SG: Allows Jenkins UI access (8080)
 - **Internet Gateway**: Enables public internet access for the VPC
+
+### 📋 Architectural Decisions for Academic Context
+
+This project implements certain architectural patterns that differ from production best practices. These decisions were made deliberately for educational purposes and cost optimization:
+
+#### 🔹 Single Availability Zone Deployment
+
+**Decision**: Infrastructure is deployed in a single availability zone (us-east-1a) instead of multiple AZs.
+
+**Rationale**:
+
+- **Cost Optimization**: Reduces data transfer costs between AZs (typically $0.01-0.02 per GB)
+- **Simplicity**: Easier to understand and manage for learning purposes
+- **Free Tier Alignment**: Minimizes resource consumption for academic budgets
+- **Demo Suitability**: Single AZ is sufficient for development/testing environments
+
+**Production Consideration**:
+
+> ⚠️ **AWS Best Practice**: Production workloads should span at least 2 availability zones for high availability and fault tolerance. Application Load Balancers should distribute traffic across multiple AZs to ensure resilience against zone-level failures. For production deployments, configure `availability_zones = ["us-east-1a", "us-east-1b"]` and ensure EC2 instances are launched in both zones.
+
+#### 🔹 Jenkins in Public Subnet
+
+**Decision**: The Jenkins EC2 instance is deployed in a public subnet with a public IP address.
+
+**Rationale**:
+
+- **NAT Gateway Cost Avoidance**: NAT Gateways cost ~$0.045/hour (~$32/month), which is significant for academic projects
+- **Direct SSH Access**: Simplifies debugging and administrative tasks during learning
+- **Package Installation**: EC2 can directly download Jenkins updates and plugins from the internet without NAT
+- **Educational Simplicity**: Reduces architectural complexity for students focusing on CI/CD concepts
+
+**Security Measures**:
+
+- Security groups restrict SSH access to specific IP ranges
+- Jenkins port (8080) is only accessible through the Application Load Balancer
+- Regular security group audits are recommended
+
+**Production Consideration**:
+
+> ⚠️ **AWS Best Practice**: Production Jenkins servers should be deployed in **private subnets** to minimize attack surface. Access should be routed through:
+>
+> - **Application Load Balancer** (in public subnet) for web traffic
+> - **NAT Gateway** for outbound internet access (package updates, plugin downloads)
+> - **Bastion Host** or **AWS Systems Manager Session Manager** for administrative SSH access
+>
+> Private subnet deployment follows the **defense-in-depth** security model, ensuring that even if perimeter security is compromised, application servers remain protected from direct internet exposure. This architecture is required for compliance frameworks like PCI-DSS, HIPAA, and SOC 2.
+
+#### 🎯 Summary
+
+This architecture prioritizes **learning objectives** and **cost efficiency** over production-grade high availability and security. It provides a functional Jenkins environment suitable for:
+
+- Learning Terraform infrastructure as code
+- Understanding AWS networking concepts
+- Developing CI/CD pipelines
+- Testing Jenkins plugins and configurations
+- Academic projects and demonstrations
+
+For production deployments, implement multi-AZ architecture with private subnets, NAT Gateways, and bastion hosts as outlined in the considerations above
 
 ---
 
