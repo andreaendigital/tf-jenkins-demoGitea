@@ -3,6 +3,8 @@ variable "ec2_sg_name" {}
 variable "vpc_id" {}
 variable "ec2_jenkins_sg_name" {}
 variable "common_tags" {}
+variable "admin_ips" {}
+variable "alb_security_group_id" {}
 
 # Output: SG ID for SSH/HTTP/HTTPS
 output "sg_jenkinsDemoGitea_web_id" {
@@ -14,34 +16,18 @@ output "sg_jenkinsDemoGitea_jenkins_id" {
   value = aws_security_group.jenkinsDemoGitea_sg_jenkins.id
 }
 
-# Security Group: Allow SSH (22), HTTP (80), HTTPS (443)
+# Security Group: Allow SSH from admin IPs only
 resource "aws_security_group" "jenkinsDemoGitea_sg_web" {
   name        = var.ec2_sg_name
-  description = "Allow SSH (22), HTTP (80), and HTTPS (443)"
+  description = "Allow SSH from authorized admin IPs only"
   vpc_id      = var.vpc_id
 
   ingress {
-    description = "Allow SSH from anywhere"
+    description = "Allow SSH from authorized admin IPs (configured via SSM Parameter Store)"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Allow HTTP from anywhere"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  ingress {
-    description = "Allow HTTPS from anywhere"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = var.admin_ips
   }
 
   egress {
@@ -54,22 +40,22 @@ resource "aws_security_group" "jenkinsDemoGitea_sg_web" {
 
   tags = merge(var.common_tags, {
     Name    = var.ec2_sg_name
-    Purpose = "Web access (SSH, HTTP, HTTPS)"
+    Purpose = "SSH access for administrators"
   })
 }
 
-# Security Group: Allow Jenkins (8080)
+# Security Group: Allow Jenkins (8080) only from ALB
 resource "aws_security_group" "jenkinsDemoGitea_sg_jenkins" {
   name        = var.ec2_jenkins_sg_name
-  description = "Allow access to Jenkins on port 8080"
+  description = "Allow access to Jenkins on port 8080 only from Application Load Balancer"
   vpc_id      = var.vpc_id
 
   ingress {
-    description = "Allow access to Jenkins UI"
-    from_port   = 8080
-    to_port     = 8080
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    description     = "Allow Jenkins UI access only from ALB"
+    from_port       = 8080
+    to_port         = 8080
+    protocol        = "tcp"
+    security_groups = [var.alb_security_group_id]
   }
 
   egress {
@@ -82,6 +68,6 @@ resource "aws_security_group" "jenkinsDemoGitea_sg_jenkins" {
 
   tags = merge(var.common_tags, {
     Name    = var.ec2_jenkins_sg_name
-    Purpose = "Jenkins UI access"
+    Purpose = "Jenkins UI access via ALB only"
   })
 }

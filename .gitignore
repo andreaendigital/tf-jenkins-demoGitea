@@ -2,7 +2,18 @@
 .terraform/
 *.tfstate
 *.tfstate.backup
+*.tfstate.lock.info
+.terraform.lock.hcl
 *.log
+
+# Sensitive Terraform files (contains IPs, secrets, etc.)
+terraform.tfvars.local
+*.tfvars.local
+*.tfvars.backup
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
 
 # SSH keys
 *.pem
@@ -13,3 +24,7 @@
 .vscode/
 .idea/
 *.swp
+
+# OS specific
+.DS_Store
+Thumbs.db

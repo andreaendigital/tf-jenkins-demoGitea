@@ -9,14 +9,23 @@ module "networking" {
   common_tags          = var.common_tags
 }
 
+# ALB Security Group: HTTP/HTTPS from internet
+module "alb_security_group" {
+  source      = "./modules/alb-security-group.tf"
+  alb_sg_name = "SG for ALB - Allow HTTP(80) and HTTPS(443) from internet"
+  vpc_id      = module.networking.jenkinsDemoGitea_vpc_id
+  common_tags = var.common_tags
+}
 
-#Security group module: enables SSH, HTTP, HTTPS and Jenkins port access
+# EC2 Security Groups: SSH from admin IPs, Jenkins 8080 from ALB only
 module "security_group" {
-  source              = "./modules/security-groups.tf"
-  ec2_sg_name         = "SG for EC2 to enable SSH(22), HTTPS(443) and HTTP(80)"
-  vpc_id              = module.networking.jenkinsDemoGitea_vpc_id
-  ec2_jenkins_sg_name = "Allow port 8080 for jenkins"
-  common_tags         = var.common_tags
+  source                = "./modules/security-groups.tf"
+  ec2_sg_name           = "SG for EC2 - SSH from admin IPs only"
+  vpc_id                = module.networking.jenkinsDemoGitea_vpc_id
+  ec2_jenkins_sg_name   = "SG for Jenkins - Port 8080 from ALB only"
+  admin_ips             = local.admin_ips
+  alb_security_group_id = module.alb_security_group.sg_jenkinsDemoGitea_alb_id
+  common_tags           = var.common_tags
 }
 
 # Jenkins EC2 instance module: deploys Jenkins on Amazon Linux with user_data script
@@ -49,23 +58,23 @@ module "lb_target_group" {
 
 # Application Load Balancer module
 module "alb" {
-  source                    = "./modules/load-balancer.tf"
-  lb_name                   = "jenkinsDemoGitea-alb"
-  is_external               = false
-  lb_type                   = "application"
-  sg_enable_ssh_https       = module.security_group.sg_jenkinsDemoGitea_web_id
-  subnet_ids                = tolist(module.networking.jenkinsDemoGitea_public_subnets)
-  tag_name                  = "jenkinsDemoGitea-alb"
-  lb_target_group_arn       = module.lb_target_group.jenkinsDemoGitea_lb_target_group_arn
-  ec2_instance_id           = module.jenkins.jenkins_ec2_instance_ip
-  lb_listner_port           = 80
-  lb_listner_protocol       = "HTTP"
-  lb_listner_default_action = "forward"
+  source                          = "./modules/load-balancer.tf"
+  lb_name                         = "jenkinsDemoGitea-alb"
+  is_external                     = false
+  lb_type                         = "application"
+  sg_enable_ssh_https             = module.alb_security_group.sg_jenkinsDemoGitea_alb_id
+  subnet_ids                      = tolist(module.networking.jenkinsDemoGitea_public_subnets)
+  tag_name                        = "jenkinsDemoGitea-alb"
+  lb_target_group_arn             = module.lb_target_group.jenkinsDemoGitea_lb_target_group_arn
+  ec2_instance_id                 = module.jenkins.jenkins_ec2_instance_ip
+  lb_listner_port                 = 80
+  lb_listner_protocol             = "HTTP"
+  lb_listner_default_action       = "forward"
+  lb_target_group_attachment_port = 8080
+  common_tags                     = var.common_tags
   #lb_https_listner_port     = 443
   #lb_https_listner_protocol = "HTTPS"
   #jenkinsDemoGitea_acm_arn  = module.aws_ceritification_manager.jenkinsDemoGitea_acm_arn
-  lb_target_group_attachment_port = 8080
-  common_tags                     = var.common_tags
 }
 
 /* #In case to use domain name:
