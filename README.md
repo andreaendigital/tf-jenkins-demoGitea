@@ -17,48 +17,129 @@ This repository provisions a Jenkins server on AWS using Terraform. It includes 
 
 ## ⚡ Quick Start
 
-1. Clone the repository:
+### Prerequisites
 
-   git clone https://github.com/andreaendigital/tf-jenkins-demoGitea
-   cd jenkins-infra
+1. **AWS Account** with appropriate permissions
+2. **AWS CLI** configured with credentials (`aws configure`)
+3. **Terraform** installed (v1.0+)
+4. **SSH key pair** generated
+
+### Step 1: Clone the repository
 
 ```bash
-cd infra
-terraform init
-terraform plan
-terraform apply
+git clone https://github.com/andreaendigital/tf-jenkins-demoGitea
+cd TF-JENKINS-DEMOGITEA
 ```
 
-- Update terraform.tfvars with your settings (see below)
+### Step 2: Configure AWS credentials
 
-## Configuration
+Make sure you have AWS credentials configured in `~/.aws/credentials` with a profile named `terraform-user`:
+
+```ini
+[terraform-user]
+aws_access_key_id = YOUR_ACCESS_KEY
+aws_secret_access_key = YOUR_SECRET_KEY
+region = us-east-1
+```
+
+Or set environment variables:
+
+```bash
+export AWS_ACCESS_KEY_ID="your-access-key"
+export AWS_SECRET_ACCESS_KEY="your-secret-key"
+export AWS_DEFAULT_REGION="us-east-1"
+```
+
+### Step 3: Generate SSH key (if you don't have one)
+
+```bash
+# Generate a new SSH key pair
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/aws_ec2_terraform -N ""
+
+# Get your public key (you'll need this for terraform.tfvars)
+cat ~/.ssh/aws_ec2_terraform.pub
+```
+
+### Step 4: Configure Terraform variables
 
 Update `terraform.tfvars` with your settings:
 
-- `public_key`: Your SSH public key
-- `ec2_ami_id`: AMI ID for Amazon Linux 2023
+```hcl
+# Required: Your SSH public key (copy from above command)
+public_key = "ssh-rsa AAAAB3Nza... your-key-here"
 
-## Access the Application
+# Optional: Update if using different region or AMI
+ec2_ami_id = "ami-0157af9aea2eef346"  # Amazon Linux 2023 in us-east-1
 
-After deployment get the public IP::
+# Optional: Customize VPC and subnet CIDRs if needed
+vpc_cidr = "10.0.0.0/16"
+cidr_public_subnet = ["10.0.1.0/24", "10.0.2.0/24"]
+```
+
+### Step 5: Initialize and deploy
 
 ```bash
-# Get connection details
-terraform output alb_dns_name
-terraform output ec2_public_ip
+# Initialize Terraform (downloads providers)
+terraform init
 
-# Access via Load Balancer
+# Preview changes
+terraform plan
+
+# Apply configuration (type 'yes' when prompted)
+terraform apply
+
+# Note: Deployment takes ~5-10 minutes
+```
+
+### Step 6: Access Jenkins
+
+After deployment, get the connection details:
+
+```bash
+# Get Load Balancer DNS name
+terraform output alb_dns_name
+
+# Get EC2 public IP
+terraform output jenkins_ec2_public_ip
+
+# Get SSH connection string
+terraform output jenkins_ssh_command
+```
+
+Access Jenkins UI:
+
+```bash
+# Via Load Balancer (recommended)
 http://<alb-dns-name>
 
-# Direct EC2 access
+# Or direct EC2 access
 http://<ec2-public-ip>:8080
 ```
 
-Connect via SSH:
-ssh -i ~/.ssh/your_key ec2-user@<jenkins_public_ip>
+### Step 7: Get Jenkins initial password
 
-- Retrieve the initial admin password:
-  sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+Connect via SSH and retrieve the initial admin password:
+
+```bash
+# Use the output from terraform output jenkins_ssh_command
+ssh -i ~/.ssh/aws_ec2_terraform ec2-user@<jenkins_public_ip>
+
+# Inside EC2, get the password
+sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+```
+
+Copy the password and paste it in the Jenkins UI to complete setup.
+
+---
+
+## 🧹 Cleanup
+
+To destroy all resources:
+
+```bash
+terraform destroy
+# Type 'yes' when prompted
+```
 
 ---
 
