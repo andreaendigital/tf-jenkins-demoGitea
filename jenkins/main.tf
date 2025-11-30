@@ -23,7 +23,7 @@ output "jenkins_ec2_instance_ip" {
 }
 
 # Output: EC2 public IP
-output "demoCar_1_ec2_instance_public_ip" {
+output "jenkinsDemoGitea_ec2_instance_public_ip" {
   value = aws_instance.jenkins_ec2_instance.public_ip
 }
 
@@ -39,7 +39,7 @@ resource "aws_instance" "jenkins_ec2_instance" {
 
   tags = {
     Name        = var.tag_name
-    Project     = "demoCar_1"
+    Project     = "jenkinsDemoGitea"
     CreatedBy   = "Terraform"
     Purpose     = "Jenkins CI/CD"
     CostCenter  = "FreeTier"

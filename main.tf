@@ -13,7 +13,7 @@ module "networking" {
 module "security_group" {
   source              = "./security-groups"
   ec2_sg_name         = "SG for EC2 to enable SSH(22), HTTPS(443) and HTTP(80)"
-  vpc_id              = module.networking.demoCar_1_vpc_id
+  vpc_id              = module.networking.jenkinsDemoGitea_vpc_id
   ec2_jenkins_sg_name = "Allow port 8080 for jenkins"
 }
 
@@ -24,10 +24,10 @@ module "jenkins" {
   instance_type             = "t3.small" # Free Tier compatible
   tag_name                  = "Jenkins:Amazon Linux EC2"
   public_key                = var.public_key
-  subnet_id                 = tolist(module.networking.demoCar_1_public_subnets)[0]
+  subnet_id                 = tolist(module.networking.jenkinsDemoGitea_public_subnets)[0]
 sg_for_jenkins = [
-  module.security_group.sg_demoCar_1_web_id,
-  module.security_group.sg_demoCar_1_jenkins_id
+  module.security_group.sg_jenkinsDemoGitea_web_id,
+  module.security_group.sg_jenkinsDemoGitea_jenkins_id
 ]
   enable_public_ip_address  = true
   user_data_install_jenkins = templatefile("./jenkins-runner-script/jenkins-installer.sh", {})
@@ -36,23 +36,23 @@ sg_for_jenkins = [
 # Target group for Jenkins EC2 instance
 module "lb_target_group" {
   source                   = "./load-balancer-target-group"
-  lb_target_group_name     = "demoCar-jenkins-lb-target-group"
+  lb_target_group_name     = "jenkinsDemoGitea-lb-target-group"
   lb_target_group_port     = 8080
   lb_target_group_protocol = "HTTP"
-  vpc_id                   = module.networking.demoCar_1_vpc_id
+  vpc_id                   = module.networking.jenkinsDemoGitea_vpc_id
   ec2_instance_id          = module.jenkins.jenkins_ec2_instance_ip
 }
 
 # Application Load Balancer module
 module "alb" {
   source                    = "./load-balancer"
-  lb_name                   = "demoCar-1-alb"
+  lb_name                   = "jenkinsDemoGitea-alb"
   is_external               = false
   lb_type                   = "application"
-  sg_enable_ssh_https       = module.security_group.sg_demoCar_1_web_id
-  subnet_ids                = tolist(module.networking.demoCar_1_public_subnets)
-  tag_name                  = "demoCar-1-alb"
-  lb_target_group_arn       = module.lb_target_group.demoCar_1_lb_target_group_arn
+  sg_enable_ssh_https       = module.security_group.sg_jenkinsDemoGitea_web_id
+  subnet_ids                = tolist(module.networking.jenkinsDemoGitea_public_subnets)
+  tag_name                  = "jenkinsDemoGitea-alb"
+  lb_target_group_arn       = module.lb_target_group.jenkinsDemoGitea_lb_target_group_arn
   ec2_instance_id           = module.jenkins.jenkins_ec2_instance_ip
   lb_listner_port           = 80
   lb_listner_protocol       = "HTTP"
@@ -79,5 +79,5 @@ module "aws_ceritification_manager" {
 }
 */
 
-# HTTPS listener variables are commented out because demoCar_1 does not use Route 53 or SSL certificates.
+# HTTPS listener variables are commented out because jenkinsDemoGitea does not use Route 53 or SSL certificates.
 # To enable HTTPS in the future, uncomment these lines and define the corresponding variables in the module.

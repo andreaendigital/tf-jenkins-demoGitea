@@ -6,12 +6,12 @@ variable "vpc_id" {}
 variable "ec2_instance_id" {}
 
 # Output: ARN del target group
-output "demoCar_1_lb_target_group_arn" {
-  value = aws_lb_target_group.demoCar_1_lb_target_group.arn
+output "jenkinsDemoGitea_lb_target_group_arn" {
+  value = aws_lb_target_group.jenkinsDemoGitea_lb_target_group.arn
 }
 
 # Resource: Load Balancer Target Group
-resource "aws_lb_target_group" "demoCar_1_lb_target_group" {
+resource "aws_lb_target_group" "jenkinsDemoGitea_lb_target_group" {
   name     = var.lb_target_group_name
   port     = var.lb_target_group_port
   protocol = var.lb_target_group_protocol
@@ -29,7 +29,7 @@ resource "aws_lb_target_group" "demoCar_1_lb_target_group" {
 
   tags = {
     Name        = var.lb_target_group_name
-    Project     = "demoCar_1"
+    Project     = "jenkinsDemoGitea"
     CreatedBy   = "Terraform"
     Purpose     = "Jenkins CI/CD"
     CostCenter  = "FreeTier"
@@ -39,8 +39,8 @@ resource "aws_lb_target_group" "demoCar_1_lb_target_group" {
 }
 
 # Resource: Attach EC2 to Target Group
-resource "aws_lb_target_group_attachment" "demoCar_1_lb_target_group_attachment" {
-  target_group_arn = aws_lb_target_group.demoCar_1_lb_target_group.arn
+resource "aws_lb_target_group_attachment" "jenkinsDemoGitea_lb_target_group_attachment" {
+  target_group_arn = aws_lb_target_group.jenkinsDemoGitea_lb_target_group.arn
   target_id        = var.ec2_instance_id
   port             = 8080
 }

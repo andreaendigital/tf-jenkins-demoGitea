@@ -1,10 +1,10 @@
 # S3 bucket for remote state (customizable name)
-bucket_name = "demoCar-1-jenkins-remote-state-bucket"
+bucket_name = "jenkinsDemoGitea-remote-state-bucket"
 
 
 # VPC configuration (Free Tier compatible CIDR blocks)
 vpc_cidr             = "10.0.0.0/16"
-vpc_name             = "demoCar-1-jenkins-vpc-us-east"
+vpc_name             = "jenkinsDemoGitea-vpc-us-east"
 
 # Public subnets (for ALB and Jenkins EC2)
 cidr_public_subnet   = ["10.0.1.0/24", "10.0.2.0/24"]

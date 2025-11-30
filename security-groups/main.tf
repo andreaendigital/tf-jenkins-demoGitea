@@ -4,17 +4,17 @@ variable "vpc_id" {}
 variable "ec2_jenkins_sg_name" {}
 
 # Output: SG ID for SSH/HTTP/HTTPS
-output "sg_demoCar_1_web_id" {
-  value = aws_security_group.demoCar_1_sg_web.id
+output "sg_jenkinsDemoGitea_web_id" {
+  value = aws_security_group.jenkinsDemoGitea_sg_web.id
 }
 
 # Output: SG ID for Jenkins port 8080
-output "sg_demoCar_1_jenkins_id" {
-  value = aws_security_group.demoCar_1_sg_jenkins.id
+output "sg_jenkinsDemoGitea_jenkins_id" {
+  value = aws_security_group.jenkinsDemoGitea_sg_jenkins.id
 }
 
 # Security Group: Allow SSH (22), HTTP (80), HTTPS (443)
-resource "aws_security_group" "demoCar_1_sg_web" {
+resource "aws_security_group" "jenkinsDemoGitea_sg_web" {
   name        = var.ec2_sg_name
   description = "Allow SSH (22), HTTP (80), and HTTPS (443)"
   vpc_id      = var.vpc_id
@@ -53,7 +53,7 @@ resource "aws_security_group" "demoCar_1_sg_web" {
 
   tags = {
     Name        = var.ec2_sg_name
-    Project     = "demoCar_1"
+    Project     = "jenkinsDemoGitea"
     CreatedBy   = "Terraform"
     Purpose     = "Web access (SSH, HTTP, HTTPS)"
     CostCenter  = "FreeTier"
@@ -61,7 +61,7 @@ resource "aws_security_group" "demoCar_1_sg_web" {
 }
 
 # Security Group: Allow Jenkins (8080)
-resource "aws_security_group" "demoCar_1_sg_jenkins" {
+resource "aws_security_group" "jenkinsDemoGitea_sg_jenkins" {
   name        = var.ec2_jenkins_sg_name
   description = "Allow access to Jenkins on port 8080"
   vpc_id      = var.vpc_id
@@ -84,7 +84,7 @@ resource "aws_security_group" "demoCar_1_sg_jenkins" {
 
   tags = {
     Name        = var.ec2_jenkins_sg_name
-    Project     = "demoCar_1"
+    Project     = "jenkinsDemoGitea"
     CreatedBy   = "Terraform"
     Purpose     = "Jenkins UI access"
     CostCenter  = "FreeTier"

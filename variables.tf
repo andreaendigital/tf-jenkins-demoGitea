@@ -1,4 +1,4 @@
-# Input variables for demoCar_1 infrastructure
+# Input variables for jenkinsDemoGitea infrastructure
 # These variables are used across modules (networking, EC2, security groups)
 # Customize via terraform.tfvars or CLI flags
 
@@ -11,12 +11,12 @@ variable "bucket_name" {
 # VPC configuration
 variable "vpc_cidr" {
   type        = string
-  description = "CIDR block for the demoCar_1 VPC (e.g., 10.0.0.0/16)"
+  description = "CIDR block for the jenkinsDemoGitea VPC (e.g., 10.0.0.0/16)"
 }
 
 variable "vpc_name" {
   type        = string
-  description = "Name tag for the demoCar_1 VPC"
+  description = "Name tag for the jenkinsDemoGitea VPC"
 }
 
 # Subnet configuration
