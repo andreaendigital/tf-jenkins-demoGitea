@@ -1,48 +1,50 @@
-# 🔐 GUÍA COMPLETA: Configuración de Seguridad en AWS
+# 🔐 COMPLETE GUIDE: AWS Security Configuration
 
-## 📋 Orden de Ejecución
+## 📋 Execution Order
 
-Sigue estos pasos **EN ORDEN** antes de ejecutar `terraform init`:
+Follow these steps **IN ORDER** before running `terraform init`:
 
 ---
 
-## PASO 1: Verificar tu usuario terraform-user en AWS ✅
+## STEP 1: Verify your terraform-user in AWS ✅
 
-### 1.1 Verificar que tienes AWS CLI configurado
+### 1.1 Verify AWS CLI is configured
 
 ```bash
 aws sts get-caller-identity --profile terraform-user
 ```
 
-**Salida esperada:**
+**Expected output:**
+
 ```json
 {
-    "UserId": "AIDAXXXXXXXXXXXXX",
-    "Account": "123456789012",
-    "Arn": "arn:aws:iam::123456789012:user/terraform-user"
+  "UserId": "AIDAXXXXXXXXXXXXX",
+  "Account": "123456789012",
+  "Arn": "arn:aws:iam::123456789012:user/terraform-user"
 }
 ```
 
-Si falla, ejecuta:
+If it fails, run:
+
 ```bash
 aws configure --profile terraform-user
 ```
 
 ---
 
-## PASO 2: Agregar permisos SSM al usuario terraform-user 🔑
+## STEP 2: Add SSM permissions to terraform-user 🔑
 
-Tu usuario necesita permisos para **leer** parámetros de SSM Parameter Store.
+Your user needs permissions to **read** parameters from SSM Parameter Store.
 
-### 2.1 Ir a AWS Console
+### 2.1 Go to AWS Console
 
-1. Abre [AWS Console](https://console.aws.amazon.com/)
-2. Ve a **IAM** → **Users** → **terraform-user**
-3. Click en **Add permissions** → **Create inline policy**
+1. Open [AWS Console](https://console.aws.amazon.com/)
+2. Go to **IAM** → **Users** → **terraform-user**
+3. Click **Add permissions** → **Create inline policy**
 
-### 2.2 Crear la política
+### 2.2 Create the policy
 
-Click en pestaña **JSON** y pega:
+Click on **JSON** tab and paste:
 
 ```json
 {
@@ -56,51 +58,51 @@ Click en pestaña **JSON** y pega:
         "ssm:GetParameters",
         "ssm:DescribeParameters"
       ],
-      "Resource": [
-        "arn:aws:ssm:us-east-1:*:parameter/jenkins/*"
-      ]
+      "Resource": ["arn:aws:ssm:us-east-1:*:parameter/jenkins/*"]
     }
   ]
 }
 ```
 
-### 2.3 Nombrar y crear
+### 2.3 Name and create
 
-- **Name**: `JenkinsSSMParameterReadAccess`
+- **Name**: `TerraformSSMPolicy` (or any name you prefer)
 - Click **Create policy**
 
-✅ **Verificación**: En la página del usuario terraform-user deberías ver la nueva política inline.
+✅ **Verification**: On the terraform-user page you should see the new inline policy.
 
 ---
 
-## PASO 3: Obtener tu IP pública 🌐
+## STEP 3: Get your public IP 🌐
 
-### Opción A: Desde terminal
+### Option A: From terminal
 
 **Linux/Mac:**
+
 ```bash
 curl https://api.ipify.org
 ```
 
 **Windows PowerShell:**
+
 ```powershell
 Invoke-WebRequest -Uri https://api.ipify.org | Select-Object -ExpandProperty Content
 ```
 
-### Opción B: Desde navegador
+### Option B: From browser
 
-Visita: https://whatismyipaddress.com
+Visit: https://whatismyipaddress.com
 
-**📝 ANOTA TU IP**: Ejemplo: `203.0.113.45`
+**📝 WRITE DOWN YOUR IP**: Example: `203.0.113.45`
 
 ---
 
-## PASO 4: Crear el parámetro SSM en AWS 🔐
+## STEP 4: Create SSM parameter in AWS 🔐
 
-### 4.1 Crear el parámetro con tu IP
+### 4.1 Create parameter with your IP
 
 ```bash
-# Reemplaza 203.0.113.45 con TU IP real del PASO 3
+# Replace 203.0.113.45 with YOUR actual IP from STEP 3
 aws ssm put-parameter \
     --name "/jenkins/admin_ips" \
     --value "203.0.113.45/32" \
@@ -110,15 +112,16 @@ aws ssm put-parameter \
     --profile terraform-user
 ```
 
-**Salida esperada:**
+**Expected output:**
+
 ```json
 {
-    "Version": 1,
-    "Tier": "Standard"
+  "Version": 1,
+  "Tier": "Standard"
 }
 ```
 
-### 4.2 Verificar que se creó correctamente
+### 4.2 Verify it was created successfully
 
 ```bash
 aws ssm get-parameter \
@@ -127,31 +130,32 @@ aws ssm get-parameter \
     --profile terraform-user
 ```
 
-**Salida esperada:**
+**Expected output:**
+
 ```json
 {
-    "Parameter": {
-        "Name": "/jenkins/admin_ips",
-        "Type": "StringList",
-        "Value": "203.0.113.45/32",
-        "Version": 1,
-        "LastModifiedDate": "2025-11-30T14:30:00.000000-03:00",
-        "ARN": "arn:aws:ssm:us-east-1:123456789012:parameter/jenkins/admin_ips",
-        "DataType": "text"
-    }
+  "Parameter": {
+    "Name": "/jenkins/admin_ips",
+    "Type": "StringList",
+    "Value": "203.0.113.45/32",
+    "Version": 1,
+    "LastModifiedDate": "2025-11-30T14:30:00.000000-03:00",
+    "ARN": "arn:aws:ssm:us-east-1:123456789012:parameter/jenkins/admin_ips",
+    "DataType": "text"
+  }
 }
 ```
 
-✅ **IMPORTANTE**: El campo `"Value"` debe mostrar tu IP con `/32` al final.
+✅ **IMPORTANT**: The `"Value"` field must show your IP with `/32` at the end.
 
 ---
 
-## PASO 5 (OPCIONAL): Agregar IP de tu compañero 👥
+## STEP 5 (OPTIONAL): Add your teammate's IP 👥
 
-Si trabajas en equipo, tu compañero debe hacer PASO 3 (obtener su IP) y luego **TÚ** ejecutas:
+If working in a team, your teammate should do STEP 3 (get their IP) and then **YOU** run:
 
 ```bash
-# Ejemplo: Tu IP es 203.0.113.45 y la de tu compañero es 198.51.100.78
+# Example: Your IP is 203.0.113.45 and teammate's is 198.51.100.78
 aws ssm put-parameter \
     --name "/jenkins/admin_ips" \
     --value "203.0.113.45/32,198.51.100.78/32" \
@@ -162,12 +166,13 @@ aws ssm put-parameter \
     --overwrite
 ```
 
-⚠️ **IMPORTANTE**: 
-- Las IPs van **separadas por coma SIN ESPACIOS**
-- Cada IP debe terminar en `/32`
-- Usa `--overwrite` para actualizar el parámetro existente
+⚠️ **IMPORTANT**:
 
-### Verificar las IPs agregadas:
+- IPs are separated by comma **WITHOUT SPACES**
+- Each IP must end with `/32`
+- Use `--overwrite` to update existing parameter
+
+### Verify added IPs:
 
 ```bash
 aws ssm get-parameter \
@@ -176,53 +181,54 @@ aws ssm get-parameter \
     --profile terraform-user
 ```
 
-Deberías ver ambas IPs en `"Value"`: `"203.0.113.45/32,198.51.100.78/32"`
+You should see both IPs in `"Value"`: `"203.0.113.45/32,198.51.100.78/32"`
 
 ---
 
-## PASO 6: Verificar configuración de Terraform 🚀
+## STEP 6: Verify Terraform configuration 🚀
 
-### 6.1 Verificar que el archivo terraform.tfvars NO tiene IPs hardcodeadas
+### 6.1 Verify terraform.tfvars does NOT have hardcoded IPs
 
 ```bash
 cd /c/Users/Andrea/Documents/softserve/TF-JENKINS-DEMOGITEA
 cat terraform.tfvars | grep -i admin
 ```
 
-**NO DEBE APARECER NADA**. Si aparece algo como `admin_ips`, bórralo del archivo.
+**SHOULD RETURN NOTHING**. If something like `admin_ips` appears, delete it from the file.
 
-### 6.2 (Opcional) Crear configuración local para pruebas
+### 6.2 (Optional) Create local configuration for testing
 
-Si quieres probar sin SSM primero:
+If you want to test without SSM first:
 
 ```bash
 cp terraform.tfvars.local.example terraform.tfvars.local
 ```
 
-Editar `terraform.tfvars.local`:
+Edit `terraform.tfvars.local`:
+
 ```hcl
 use_ssm_for_admin_ips = false
-admin_ips_fallback = ["203.0.113.45/32"]  # TU IP aquí
+admin_ips_fallback = ["203.0.113.45/32"]  # YOUR IP here
 ```
 
 ---
 
-## PASO 7: Ejecutar Terraform 🎯
+## STEP 7: Run Terraform 🎯
 
-Ahora sí, puedes inicializar y desplegar:
+Now you can initialize and deploy:
 
 ```bash
-# Inicializar Terraform
+# Initialize Terraform
 terraform init
 
-# Ver qué se va a crear
+# See what will be created
 terraform plan
 
-# Si todo se ve bien, aplicar
+# If everything looks good, apply
 terraform apply
 ```
 
-Durante `terraform plan`, deberías ver que Terraform lee correctamente las IPs de SSM:
+During `terraform plan`, you should see Terraform reading IPs from SSM correctly:
 
 ```
 data.aws_ssm_parameter.admin_ips[0]: Reading...
@@ -235,107 +241,109 @@ data.aws_ssm_parameter.admin_ips[0]: Read complete after 0s
 
 ### Error: "Parameter /jenkins/admin_ips not found"
 
-**Causa**: El parámetro no existe en SSM.
+**Cause**: Parameter doesn't exist in SSM.
 
-**Solución**: Ejecuta PASO 4 nuevamente.
+**Solution**: Run STEP 4 again.
 
 ---
 
 ### Error: "AccessDeniedException when calling GetParameter"
 
-**Causa**: terraform-user no tiene permisos para leer SSM.
+**Cause**: terraform-user doesn't have SSM read permissions.
 
-**Solución**: 
-1. Verifica PASO 2
-2. Asegúrate de que la política esté adjunta al usuario
-3. Espera 1-2 minutos para que los permisos se propaguen
+**Solution**:
+
+1. Verify STEP 2
+2. Ensure policy is attached to the user
+3. Wait 1-2 minutes for permissions to propagate
 
 ---
 
 ### Error: "Invalid IP format"
 
-**Causa**: La IP no está en formato CIDR correcto.
+**Cause**: IP is not in correct CIDR format.
 
-**Solución**: 
-- Cada IP debe terminar en `/32`
-- Ejemplo correcto: `203.0.113.45/32`
-- Ejemplo incorrecto: `203.0.113.45` o `203.0.113.45/24`
+**Solution**:
+
+- Each IP must end with `/32`
+- Correct example: `203.0.113.45/32`
+- Incorrect example: `203.0.113.45` or `203.0.113.45/24`
 
 ---
 
-### Mi IP cambió, ¿cómo la actualizo?
+### My IP changed, how do I update it?
 
-Si tu IP cambió (conexión móvil, cambio de red, etc.):
+If your IP changed (mobile connection, network change, etc.):
 
 ```bash
-# 1. Obtener nueva IP
+# 1. Get new IP
 curl https://api.ipify.org
 
-# 2. Actualizar el parámetro
+# 2. Update parameter
 aws ssm put-parameter \
     --name "/jenkins/admin_ips" \
-    --value "NUEVA_IP/32" \
+    --value "NEW_IP/32" \
     --type "StringList" \
     --region us-east-1 \
     --profile terraform-user \
     --overwrite
 
-# 3. Re-aplicar Terraform (actualiza el Security Group)
+# 3. Re-apply Terraform (updates Security Group)
 terraform apply
 ```
 
 ---
 
-## 📊 Resumen de lo que configuraste
+## 📊 Summary of what you configured
 
-| Componente | Configuración | Propósito |
-|------------|---------------|-----------|
-| **SSM Parameter** | `/jenkins/admin_ips` | Almacena IPs autorizadas para SSH |
-| **IAM Policy** | `JenkinsSSMParameterReadAccess` | Permite a Terraform leer el parámetro |
-| **Security Group (SSH)** | Lee IPs de SSM | Solo IPs autorizadas pueden hacer SSH |
-| **Security Group (Jenkins)** | Solo ALB | Port 8080 solo accesible via ALB |
-| **Security Group (ALB)** | 0.0.0.0/0 | HTTP/HTTPS abierto al mundo |
-
----
-
-## ✅ Checklist Final
-
-Antes de ejecutar `terraform apply`, verifica:
-
-- [ ] `aws sts get-caller-identity --profile terraform-user` funciona
-- [ ] Usuario terraform-user tiene política `JenkinsSSMParameterReadAccess`
-- [ ] Parámetro `/jenkins/admin_ips` existe en SSM (verificar con `aws ssm get-parameter`)
-- [ ] Tu IP está en formato CIDR correcto (con `/32`)
-- [ ] Si es en equipo, ambas IPs están en el parámetro separadas por coma sin espacios
-- [ ] Archivo `terraform.tfvars` NO tiene IPs hardcodeadas
+| Component                    | Configuration        | Purpose                                   |
+| ---------------------------- | -------------------- | ----------------------------------------- |
+| **SSM Parameter**            | `/jenkins/admin_ips` | Stores authorized IPs for SSH             |
+| **IAM Policy**               | `TerraformSSMPolicy` | Allows Terraform to read the parameter    |
+| **Security Group (SSH)**     | Reads IPs from SSM   | Only authorized IPs can SSH               |
+| **Security Group (Jenkins)** | ALB only             | Port 8080 only accessible via ALB         |
+| **Security Group (ALB)**     | 0.0.0.0/0            | HTTP/HTTPS open to the world              |
 
 ---
 
-## 🎓 Para tu Compañero
+## ✅ Final Checklist
 
-Envíale esta mini-guía:
+Before running `terraform apply`, verify:
+
+- [ ] `aws sts get-caller-identity --profile terraform-user` works
+- [ ] terraform-user has `TerraformSSMPolicy` policy
+- [ ] Parameter `/jenkins/admin_ips` exists in SSM (verify with `aws ssm get-parameter`)
+- [ ] Your IP is in correct CIDR format (with `/32`)
+- [ ] If working in a team, both IPs are in the parameter separated by comma without spaces
+- [ ] File `terraform.tfvars` does NOT have hardcoded IPs
+
+---
+
+## 🎓 For Your Teammate
+
+Send them this mini-guide:
 
 ```
-1. Obtén tu IP pública: curl https://api.ipify.org
-2. Envíame tu IP
-3. Yo la agregaré al parámetro SSM
-4. Ejecuta: git pull
-5. Ejecuta: terraform init && terraform plan
-6. Deberías poder hacer SSH al EC2 con tu llave
+1. Get your public IP: curl https://api.ipify.org
+2. Send me your IP
+3. I'll add it to the SSM parameter
+4. Run: git pull
+5. Run: terraform init && terraform plan
+6. You should be able to SSH to EC2 with your key
 ```
 
 ---
 
-## 🚀 ¡Listo para desplegar!
+## 🚀 Ready to deploy!
 
-Con todo esto configurado, tu arquitectura de seguridad será:
+With everything configured, your security architecture will be:
 
 ```
-Internet → ALB (cualquier IP puede acceder vía HTTP/HTTPS)
+Internet → ALB (any IP can access via HTTP/HTTPS)
             ↓
           EC2 Jenkins
-            ↑ (puerto 8080 solo desde ALB)
-            ↑ (SSH solo desde IPs en SSM Parameter Store)
+            ↑ (port 8080 only from ALB)
+            ↑ (SSH only from IPs in SSM Parameter Store)
 ```
 
-**¡Mucho más seguro que tener todo abierto a 0.0.0.0/0!**
+**Much more secure than having everything open to 0.0.0.0/0!**
