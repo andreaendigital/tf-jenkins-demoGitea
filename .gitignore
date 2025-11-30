@@ -3,8 +3,15 @@
 *.tfstate
 *.tfstate.backup
 *.tfstate.lock.info
-.terraform.lock.hcl
 *.log
+
+# Lock files (optional: can be committed for version consistency)
+# Uncomment the line below if you want to commit lock files
+# .terraform.lock.hcl
+
+# Exception: Allow bootstrap state to be committed (contains only bucket/table names)
+!bootstrap/terraform.tfstate
+!bootstrap/terraform.tfstate.backup
 
 # Sensitive Terraform files (contains IPs, secrets, etc.)
 terraform.tfvars.local

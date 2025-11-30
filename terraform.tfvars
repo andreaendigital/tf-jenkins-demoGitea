@@ -3,14 +3,14 @@ bucket_name = "jenkinsDemoGitea-remote-state-bucket"
 
 
 # VPC configuration (Free Tier compatible CIDR blocks)
-vpc_cidr             = "10.0.0.0/16"
-vpc_name             = "jenkinsDemoGitea-vpc-us-east"
+vpc_cidr = "10.0.0.0/16"
+vpc_name = "jenkinsDemoGitea-vpc-us-east"
 
 # Public subnet (for ALB and Jenkins EC2) - Single AZ for academic simplicity
-cidr_public_subnet   = ["10.0.1.0/24"]
+cidr_public_subnet = ["10.0.1.0/24"]
 
 # Private subnet (for future backend services) - Single AZ for academic simplicity
-cidr_private_subnet  = ["10.0.3.0/24"]
+cidr_private_subnet = ["10.0.3.0/24"]
 
 # Availability Zone in us-east-1 (Free Tier region) - Using single AZ for cost optimization
 availability_zones = ["us-east-1a"]

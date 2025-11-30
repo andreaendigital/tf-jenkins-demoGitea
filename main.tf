@@ -1,12 +1,12 @@
 # Networking module: creates VPC, public and private subnets in us-east-1
 module "networking" {
-  source               = "./modules/networking.tf"
-  vpc_cidr             = var.vpc_cidr
-  vpc_name             = var.vpc_name
-  cidr_public_subnet   = var.cidr_public_subnet
-  availability_zones   = var.availability_zones
-  cidr_private_subnet  = var.cidr_private_subnet
-  common_tags          = var.common_tags
+  source              = "./modules/networking.tf"
+  vpc_cidr            = var.vpc_cidr
+  vpc_name            = var.vpc_name
+  cidr_public_subnet  = var.cidr_public_subnet
+  availability_zones  = var.availability_zones
+  cidr_private_subnet = var.cidr_private_subnet
+  common_tags         = var.common_tags
 }
 
 # ALB Security Group: HTTP/HTTPS from internet
@@ -30,16 +30,16 @@ module "security_group" {
 
 # Jenkins EC2 instance module: deploys Jenkins on Amazon Linux with user_data script
 module "jenkins" {
-  source                    = "./modules/jenkins.tf"
-  ami_id                    = var.ec2_ami_id
-  instance_type             = "t3.small" # Free Tier compatible
-  tag_name                  = "Jenkins:Amazon Linux EC2"
-  public_key                = var.public_key
-  subnet_id                 = tolist(module.networking.jenkinsDemoGitea_public_subnets)[0]
-sg_for_jenkins = [
-  module.security_group.sg_jenkinsDemoGitea_web_id,
-  module.security_group.sg_jenkinsDemoGitea_jenkins_id
-]
+  source        = "./modules/jenkins.tf"
+  ami_id        = var.ec2_ami_id
+  instance_type = "t3.small" # Free Tier compatible
+  tag_name      = "Jenkins:Amazon Linux EC2"
+  public_key    = var.public_key
+  subnet_id     = tolist(module.networking.jenkinsDemoGitea_public_subnets)[0]
+  sg_for_jenkins = [
+    module.security_group.sg_jenkinsDemoGitea_web_id,
+    module.security_group.sg_jenkinsDemoGitea_jenkins_id
+  ]
   enable_public_ip_address  = true
   user_data_install_jenkins = templatefile("./jenkins-runner-script/jenkins-installer.sh", {})
   common_tags               = var.common_tags
