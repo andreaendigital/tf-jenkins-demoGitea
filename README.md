@@ -6,12 +6,71 @@ This repository provisions a Jenkins server on AWS using Terraform. It includes 
 
 ## 🏗️ Architecture
 
-- **VPC, Subnets, and Internet Gateway** are created if not provided.
-- **Security Groups** allow access to port `22` (SSH) and `8080` (Jenkins).
-- **EC2 Instance** runs Amazon Linux with Jenkins installed via `user_data`.
-- **SSH Key Pair** is created for secure access.
+This infrastructure provisions a complete Jenkins CI/CD environment on AWS with high availability and security best practices.
 
-[Internet] | [Load Balancer] (optional) | [Security Group: Jenkins] | [EC2 Instance: Jenkins Server] | [Key Pair: SSH Access]
+### Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph Internet
+        User[👤 User/Developer]
+    end
+
+    subgraph AWS["☁️ AWS Region: us-east-1"]
+        subgraph VPC["VPC: jenkinsDemoGitea (10.0.0.0/16)"]
+            IGW[🌐 Internet Gateway]
+
+            subgraph AZ1["📍 Availability Zone: us-east-1a"]
+                PubSub1["Public Subnet<br/>10.0.1.0/24"]
+                PrivSub1["Private Subnet<br/>10.0.3.0/24"]
+            end
+
+            subgraph AZ2["📍 Availability Zone: us-east-1b"]
+                PubSub2["Public Subnet<br/>10.0.2.0/24"]
+                PrivSub2["Private Subnet<br/>10.0.4.0/24"]
+            end
+
+            ALB["⚖️ Application Load Balancer<br/>(Port 80)"]
+
+            subgraph SecurityGroups["🔒 Security Groups"]
+                SGWeb["SG: Web<br/>(SSH 22, HTTP 80, HTTPS 443)"]
+                SGJenkins["SG: Jenkins<br/>(Port 8080)"]
+            end
+
+            EC2["🖥️ EC2 Instance<br/>Jenkins Server<br/>Amazon Linux 2023<br/>t3.small"]
+        end
+    end
+
+    User -->|"HTTP (Port 80)"| ALB
+    IGW -->|Routes traffic| ALB
+    ALB -->|"Forwards to Port 8080"| EC2
+    User -.->|"SSH (Port 22)"| EC2
+
+    PubSub1 ---|Contains| ALB
+    PubSub1 ---|Contains| EC2
+
+    SGWeb -->|Applied to| EC2
+    SGJenkins -->|Applied to| EC2
+
+    style User fill:#e1f5ff,stroke:#01579b,stroke-width:2px
+    style ALB fill:#ff9800,stroke:#e65100,stroke-width:2px
+    style EC2 fill:#4caf50,stroke:#1b5e20,stroke-width:2px
+    style VPC fill:#f5f5f5,stroke:#424242,stroke-width:2px
+    style SGWeb fill:#ffeb3b,stroke:#f57f17,stroke-width:2px
+    style SGJenkins fill:#ffeb3b,stroke:#f57f17,stroke-width:2px
+    style IGW fill:#03a9f4,stroke:#01579b,stroke-width:2px
+    style SecurityGroups fill:#fff9c4,stroke:#f57f17,stroke-width:2px,stroke-dasharray: 5 5
+```
+
+### Key Components
+
+- **VPC (10.0.0.0/16)**: Isolated network with public and private subnets across two availability zones
+- **Application Load Balancer**: Distributes HTTP traffic (port 80) to Jenkins on port 8080
+- **EC2 Instance**: t3.small instance running Amazon Linux 2023 with Jenkins pre-installed
+- **Security Groups**:
+  - Web SG: Allows SSH (22), HTTP (80), and HTTPS (443)
+  - Jenkins SG: Allows Jenkins UI access (8080)
+- **Internet Gateway**: Enables public internet access for the VPC
 
 ---
 
