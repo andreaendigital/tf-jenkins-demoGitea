@@ -1,6 +1,6 @@
 ---
 name: "🐛 Bug Report"
-about: "Report a bug in the Terraform + Jenkins demo repository"
+about: "Report a bug in the jenkinsDemoGitea infrastructure repository"
 title: "[BUG] "
 labels: "bug, terraform, jenkins"
 assignees: ""
@@ -13,11 +13,12 @@ Short, one-line summary of the bug.
 ## Affected component
 
 - [ ] provisioning (Terraform)
-- [ ] jenkins installer / bootstrapping (jenkins/jenkins-runner-script)
-- [ ] load balancer (load-balancer)
-- [ ] networking (networking)
-- [ ] security groups (security-groups)
-- [ ] other: ****\_\_****
+- [ ] jenkins installer / bootstrapping (jenkins-runner-script)
+- [ ] load balancer (modules/load-balancer.tf)
+- [ ] networking (modules/networking.tf)
+- [ ] security groups (modules/security-groups.tf)
+- [ ] modules (general)
+- [ ] other: \***\*\_\_\*\***
 
 ## Description
 
@@ -36,7 +37,7 @@ Example for Terraform-related issues:
 
 Example for Jenkins installer issues:
 
-1. cd `jenkins/jenkins-runner-script`
+1. cd `jenkins-runner-script`
 2. Run: `bash jenkins-installer.sh` (include flags/env used)
 
 ## Expected behavior
@@ -62,7 +63,7 @@ Paste relevant logs or error snippets here (trim to the smallest useful amount).
 
 ## Files & snippets
 
-- Paths to files you changed or that are relevant (example): `main.tf`, `jenkins/main.tf`, `load-balancer/main.tf`
+- Paths to files you changed or that are relevant (example): `main.tf`, `modules/jenkins.tf`, `modules/load-balancer.tf`
 - If you can, paste the minimal `resource` or `module` block that triggers the issue.
 
 ## State / Plan / Sensitive data

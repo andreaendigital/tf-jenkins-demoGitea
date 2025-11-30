@@ -9,12 +9,13 @@
 Select all that apply:
 
 - [ ] Infrastructure / Terraform
-- [ ] Jenkins / CI / bootstrapping (jenkins/jenkins-runner-script)
-- [ ] Load balancer
-- [ ] Networking (VPC, subnets)
-- [ ] Security groups
+- [ ] Jenkins / CI / bootstrapping (jenkins-runner-script)
+- [ ] Load balancer (modules/load-balancer.tf)
+- [ ] Networking (modules/networking.tf)
+- [ ] Security groups (modules/security-groups.tf)
+- [ ] Modules (general)
 - [ ] Documentation
-- [ ] Other: ****\_****
+- [ ] Other: \***\*\_\*\***
 
 ### What does this PR change?
 
@@ -44,7 +45,7 @@ Notes on plans/state: If you cannot attach a full `terraform plan` or state, pas
 
 ## Jenkins / Installer checklist
 
-- [ ] If this PR modifies `jenkins/` or `jenkins-runner-script`, include test steps for running the installer locally
+- [ ] If this PR modifies `modules/jenkins.tf` or `jenkins-runner-script/`, include test steps for running the installer locally
 - [ ] List required env vars / secrets (do not include secrets in the PR)
 - [ ] If new plugins or credentials are required, document how they are provisioned
 
@@ -52,7 +53,7 @@ Example test commands:
 
 ```bash
 # From repository root
-cd jenkins/jenkins-runner-script
+cd jenkins-runner-script
 bash jenkins-installer.sh  # include any env vars used for testing
 ```
 
@@ -68,7 +69,7 @@ Describe how you tested this change (local commands, CI, manual steps) and expec
 
 ## Files changed
 
-List the most relevant files touched (e.g., `main.tf`, `jenkins/main.tf`, `load-balancer/main.tf`, `networking/main.tf`)
+List the most relevant files touched (e.g., `main.tf`, `modules/jenkins.tf`, `modules/load-balancer.tf`, `modules/networking.tf`)
 
 ## CI / Pipeline impact
 

@@ -1,6 +1,6 @@
 ---
 name: "🚀 Feature Request"
-about: "Propose an enhancement or new capability for the Terraform + Jenkins demo repository"
+about: "Propose an enhancement or new capability for the jenkinsDemoGitea infrastructure repository"
 title: "[FEATURE] "
 labels: "enhancement, terraform, jenkins"
 assignees: ""
@@ -13,12 +13,13 @@ One-line summary of the requested feature.
 ## Affected components
 
 - [ ] provisioning / Terraform modules
-- [ ] jenkins installer / bootstrapping (jenkins/jenkins-runner-script)
-- [ ] load balancer
-- [ ] networking / VPC
-- [ ] security groups
+- [ ] jenkins installer / bootstrapping (jenkins-runner-script)
+- [ ] load balancer (modules/load-balancer.tf)
+- [ ] networking / VPC (modules/networking.tf)
+- [ ] security groups (modules/security-groups.tf)
+- [ ] modules (general)
 - [ ] documentation / README
-- [ ] other: ****\_\_****
+- [ ] other: \***\*\_\_\*\***
 
 ## Motivation and business value
 
@@ -46,7 +47,7 @@ If state changes are required, include a short migration plan (e.g., import comm
 ## Jenkins impact
 
 - Does this require new credentials, secrets, or plugin installs?
-- Where the change lives: `jenkins/` or `jenkins-runner-script`
+- Where the change lives: `modules/jenkins.tf` or `jenkins-runner-script/`
 - How to test locally or in CI (example: run installer script with env vars)
 
 ## Acceptance criteria
