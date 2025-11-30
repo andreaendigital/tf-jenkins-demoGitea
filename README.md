@@ -14,6 +14,7 @@ This infrastructure provisions a complete Jenkins CI/CD environment on AWS with 
 graph TB
     subgraph Internet
         User[👤 User/Developer]
+        Admin[🔑 Admin<br/>Authorized IP]
     end
 
     subgraph AWS["☁️ AWS Region: us-east-1"]
@@ -25,35 +26,44 @@ graph TB
                 PrivSub1["Private Subnet<br/>10.0.3.0/24"]
             end
 
-            ALB["⚖️ Application Load Balancer<br/>(Port 80)"]
+            ALB["⚖️ Application Load Balancer<br/>(HTTP/HTTPS Port 80/443)"]
 
-            subgraph SecurityGroups["🔒 Security Groups"]
-                SGWeb["SG: Web<br/>(SSH 22, HTTP 80, HTTPS 443)"]
-                SGJenkins["SG: Jenkins<br/>(Port 8080)"]
+            subgraph SecurityGroups["🔒 Security Groups (Defense-in-Depth)"]
+                SGALB["SG-ALB<br/>(HTTP 80, HTTPS 443<br/>from 0.0.0.0/0)"]
+                SGSSH["SG-SSH<br/>(SSH 22<br/>from Admin IPs only)"]
+                SGJenkins["SG-Jenkins<br/>(Port 8080<br/>from ALB SG only)"]
             end
 
             EC2["🖥️ EC2 Instance<br/>Jenkins Server<br/>Amazon Linux 2023<br/>t3.small"]
         end
+
+        SSM["📦 SSM Parameter Store<br/>/jenkins/admin_ips"]
     end
 
     User -->|"HTTP (Port 80)"| ALB
     IGW -->|Routes traffic| ALB
     ALB -->|"Forwards to Port 8080"| EC2
-    User -.->|"SSH (Port 22)"| EC2
+    Admin -.->|"SSH (Port 22)<br/>(If IP authorized)"| EC2
 
     PubSub1 ---|Contains| ALB
     PubSub1 ---|Contains| EC2
 
-    SGWeb -->|Applied to| EC2
+    SGALB -->|Applied to| ALB
+    SGSSH -->|Applied to| EC2
     SGJenkins -->|Applied to| EC2
 
+    SSM -.->|"Reads admin IPs"| SGSSH
+
     style User fill:#e1f5ff,stroke:#01579b,stroke-width:2px
+    style Admin fill:#ff6b6b,stroke:#c92a2a,stroke-width:3px
     style ALB fill:#ff9800,stroke:#e65100,stroke-width:2px
     style EC2 fill:#4caf50,stroke:#1b5e20,stroke-width:2px
     style VPC fill:#f5f5f5,stroke:#424242,stroke-width:2px
-    style SGWeb fill:#ffeb3b,stroke:#f57f17,stroke-width:2px
-    style SGJenkins fill:#ffeb3b,stroke:#f57f17,stroke-width:2px
+    style SGALB fill:#82ca9d,stroke:#2e7d32,stroke-width:2px
+    style SGSSH fill:#ff6b6b,stroke:#c92a2a,stroke-width:2px
+    style SGJenkins fill:#ffc658,stroke:#f57f17,stroke-width:2px
     style IGW fill:#03a9f4,stroke:#01579b,stroke-width:2px
+    style SSM fill:#9c27b0,stroke:#6a1b9a,stroke-width:2px
     style SecurityGroups fill:#fff9c4,stroke:#f57f17,stroke-width:2px,stroke-dasharray: 5 5
 ```
 
@@ -62,10 +72,11 @@ graph TB
 - **VPC (10.0.0.0/16)**: Isolated network with public and private subnets in a single availability zone
 - **Application Load Balancer**: Distributes HTTP traffic (port 80) to Jenkins on port 8080
 - **EC2 Instance**: t3.small instance running Amazon Linux 2023 with Jenkins pre-installed
-- **Security Groups**:
-  - **ALB SG**: Allows HTTP (80) and HTTPS (443) from internet (0.0.0.0/0)
-  - **EC2 SSH SG**: Allows SSH (22) only from authorized admin IPs (configured via AWS SSM)
-  - **Jenkins SG**: Allows port 8080 only from ALB Security Group (not from internet)
+- **Security Groups (Defense-in-Depth)**:
+  - **SG-ALB**: Allows HTTP (80) and HTTPS (443) from internet (0.0.0.0/0) - applied to ALB
+  - **SG-SSH**: Allows SSH (22) only from authorized admin IPs (configured via AWS SSM) - applied to EC2
+  - **SG-Jenkins**: Allows port 8080 only from ALB Security Group (not from internet) - applied to EC2
+- **AWS SSM Parameter Store**: Stores authorized admin IP addresses securely (`/jenkins/admin_ips`)
 - **Internet Gateway**: Enables public internet access for the VPC
 
 ### 🔐 Security Architecture
