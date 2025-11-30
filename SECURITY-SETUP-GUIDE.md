@@ -296,13 +296,13 @@ terraform apply
 
 ## 📊 Summary of what you configured
 
-| Component                    | Configuration        | Purpose                                   |
-| ---------------------------- | -------------------- | ----------------------------------------- |
-| **SSM Parameter**            | `/jenkins/admin_ips` | Stores authorized IPs for SSH             |
-| **IAM Policy**               | `TerraformSSMPolicy` | Allows Terraform to read the parameter    |
-| **Security Group (SSH)**     | Reads IPs from SSM   | Only authorized IPs can SSH               |
-| **Security Group (Jenkins)** | ALB only             | Port 8080 only accessible via ALB         |
-| **Security Group (ALB)**     | 0.0.0.0/0            | HTTP/HTTPS open to the world              |
+| Component                    | Configuration        | Purpose                                |
+| ---------------------------- | -------------------- | -------------------------------------- |
+| **SSM Parameter**            | `/jenkins/admin_ips` | Stores authorized IPs for SSH          |
+| **IAM Policy**               | `TerraformSSMPolicy` | Allows Terraform to read the parameter |
+| **Security Group (SSH)**     | Reads IPs from SSM   | Only authorized IPs can SSH            |
+| **Security Group (Jenkins)** | ALB only             | Port 8080 only accessible via ALB      |
+| **Security Group (ALB)**     | 0.0.0.0/0            | HTTP/HTTPS open to the world           |
 
 ---
 
