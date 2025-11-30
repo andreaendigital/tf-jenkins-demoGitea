@@ -31,7 +31,7 @@ variable "cidr_private_subnet" {
 }
 
 # Availability Zones in us-east-1 (Free Tier region)
-variable "eu_availability_zone" {
+variable "availability_zones" {
   type        = list(string)
   description = "List of availability zones for subnet distribution (e.g., us-east-1a, us-east-1b)"
 }
