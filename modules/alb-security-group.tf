@@ -1,12 +1,5 @@
 # Input variables
-variable "alb_sg_name" {}
-variable "vpc_id" {}
-variable "common_tags" {}
 
-# Output: ALB Security Group ID
-output "sg_jenkinsDemoGitea_alb_id" {
-  value = aws_security_group.jenkinsDemoGitea_sg_alb.id
-}
 
 # Security Group: ALB - Allow HTTP and HTTPS from internet
 resource "aws_security_group" "jenkinsDemoGitea_sg_alb" {

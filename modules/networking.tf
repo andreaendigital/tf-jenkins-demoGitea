@@ -1,23 +1,5 @@
-# Define input variables for VPC configuration
-variable "vpc_cidr" {}
-variable "vpc_name" {}
-variable "cidr_public_subnet" {}
-variable "availability_zones" {}
-variable "cidr_private_subnet" {}
-variable "common_tags" {}
 
-# Output VPC and subnet metadata for reuse in other modules
-output "jenkinsDemoGitea_vpc_id" {
-  value = aws_vpc.jenkinsDemoGitea_vpc_us_east_1.id
-}
 
-output "jenkinsDemoGitea_public_subnets" {
-  value = aws_subnet.jenkinsDemoGitea_public_subnets.*.id
-}
-
-output "public_subnet_cidr_block" {
-  value = aws_subnet.jenkinsDemoGitea_public_subnets.*.cidr_block
-}
 
 
 # Setup VPC with the specified CIDR block

@@ -1,15 +1,5 @@
 # Input variables
-variable "lb_target_group_name" {}
-variable "lb_target_group_port" {}
-variable "lb_target_group_protocol" {}
-variable "vpc_id" {}
-variable "ec2_instance_id" {}
-variable "common_tags" {}
 
-# Output: ARN del target group
-output "jenkinsDemoGitea_lb_target_group_arn" {
-  value = aws_lb_target_group.jenkinsDemoGitea_lb_target_group.arn
-}
 
 # Resource: Load Balancer Target Group
 resource "aws_lb_target_group" "jenkinsDemoGitea_lb_target_group" {

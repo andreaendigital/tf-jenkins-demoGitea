@@ -1,20 +1,6 @@
 # Input variables
-variable "ec2_sg_name" {}
-variable "vpc_id" {}
-variable "ec2_jenkins_sg_name" {}
-variable "common_tags" {}
-variable "admin_ips" {}
-variable "alb_security_group_id" {}
 
-# Output: SG ID for SSH/HTTP/HTTPS
-output "sg_jenkinsDemoGitea_web_id" {
-  value = aws_security_group.jenkinsDemoGitea_sg_web.id
-}
 
-# Output: SG ID for Jenkins port 8080
-output "sg_jenkinsDemoGitea_jenkins_id" {
-  value = aws_security_group.jenkinsDemoGitea_sg_jenkins.id
-}
 
 # Security Group: Allow SSH from admin IPs only
 resource "aws_security_group" "jenkinsDemoGitea_sg_web" {

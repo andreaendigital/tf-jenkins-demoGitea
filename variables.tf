@@ -77,20 +77,3 @@ variable "admin_ips_fallback" {
     error_message = "Each IP must be in CIDR notation (e.g., 192.168.1.1/32)"
   }
 }
-
-# Data source: Read admin IPs from SSM Parameter Store
-data "aws_ssm_parameter" "admin_ips" {
-  count = var.use_ssm_for_admin_ips ? 1 : 0
-  name  = "/jenkins/admin_ips"
-
-  # If parameter doesn't exist, terraform will fail with clear error
-}
-
-# Local: Process admin IPs from SSM or fallback
-locals {
-  # SSM returns StringList as comma-separated values
-  admin_ips = var.use_ssm_for_admin_ips && length(data.aws_ssm_parameter.admin_ips) > 0 ? split(",", data.aws_ssm_parameter.admin_ips[0].value) : var.admin_ips_fallback
-
-  # Validation: Ensure at least one IP is configured
-  validate_admin_ips = length(local.admin_ips) > 0 ? true : tobool("ERROR: No admin IPs configured. Either create SSM parameter '/jenkins/admin_ips' or set admin_ips_fallback variable.")
-}

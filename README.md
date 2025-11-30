@@ -106,6 +106,140 @@ Admin IPs only (configured in AWS SSM)
 - ✅ **ALB as single entry point**: All web traffic goes through load balancer
 - ✅ **No hardcoded IPs**: Sensitive IP addresses stored in AWS SSM or local config files (.gitignore)
 
+---
+
+## 📦 Terraform Module Structure
+
+### Why the "Unified Module" Pattern?
+
+This project uses a **unified module architecture** where all infrastructure resources are organized under a single `modules/` directory and loaded as one cohesive unit. This design decision was made to address Terraform's module requirements and improve code organization.
+
+### The Problem We Solved
+
+**Initial Approach (Didn't Work):**
+
+```terraform
+# ❌ This fails - Terraform cannot use individual .tf files as modules
+module "networking" {
+  source = "./modules/networking.tf"  # Individual file
+}
+module "jenkins" {
+  source = "./modules/jenkins.tf"     # Individual file
+}
+```
+
+**Why it failed:** Terraform modules must be **directories**, not individual files. Each module source must point to a folder containing related resources.
+
+### The Solution: Unified Module Pattern
+
+**Current Approach (Works):**
+
+```terraform
+# ✅ Single module that loads all infrastructure
+module "jenkins_infrastructure" {
+  source = "./modules"  # Entire directory
+
+  # Pass all required variables once
+  vpc_cidr       = var.vpc_cidr
+  ami_id         = var.ec2_ami_id
+  instance_type  = "t3.small"
+  # ... all other variables
+}
+```
+
+### How It Works
+
+```
+PROJECT_ROOT/
+├── main.tf                    # Root: Calls the unified module
+├── variables.tf               # Root: Declares input variables
+├── outputs.tf                 # Root: Exposes module outputs
+├── provider.tf                # AWS provider + S3 backend config
+└── modules/                   # ← THE UNIFIED MODULE
+    ├── variables.tf           # Module inputs (receives from root)
+    ├── outputs.tf             # Module outputs (exposes to root)
+    ├── networking.tf          # VPC, subnets, IGW, route tables
+    ├── alb-security-group.tf  # ALB security group
+    ├── security-groups.tf     # EC2 security groups
+    ├── jenkins.tf             # EC2 instance with Jenkins
+    ├── load-balancer.tf       # Application Load Balancer
+    └── load-balancer-target-group.tf  # Target group + attachment
+```
+
+### Variable Flow
+
+1. **Root (`main.tf`)**: Receives variables from user (`terraform.tfvars`)
+2. **Module call**: Passes variables to `modules/` directory
+3. **Module (`modules/variables.tf`)**: Declares what inputs it expects
+4. **Resource files**: Use variables internally (e.g., `networking.tf` uses `var.vpc_cidr`)
+5. **Outputs (`modules/outputs.tf`)**: Exposes created resources (VPC ID, subnet IDs, etc.)
+6. **Root (`outputs.tf`)**: Exposes module outputs to user
+
+**Example:**
+
+```terraform
+# terraform.tfvars (user input)
+vpc_cidr = "10.0.0.0/16"
+
+# main.tf (root)
+module "jenkins_infrastructure" {
+  source   = "./modules"
+  vpc_cidr = var.vpc_cidr  # ← Pass to module
+}
+
+# modules/variables.tf
+variable "vpc_cidr" {
+  type = string
+}
+
+# modules/networking.tf
+resource "aws_vpc" "main" {
+  cidr_block = var.vpc_cidr  # ← Use internally
+}
+
+# modules/outputs.tf
+output "vpc_id" {
+  value = aws_vpc.main.id
+}
+
+# outputs.tf (root)
+output "vpc_id" {
+  value = module.jenkins_infrastructure.vpc_id  # ← Expose to user
+}
+```
+
+### Benefits of This Approach
+
+✅ **Terraform Compatibility**: Modules are directories (as Terraform requires)  
+✅ **Logical Organization**: Related resources grouped by function in separate files  
+✅ **Single Entry Point**: One module call in `main.tf` instead of 6+ separate modules  
+✅ **Internal References**: Resources can reference each other directly within the module (e.g., `aws_vpc.main.id`)  
+✅ **Maintainability**: Add new resources by creating new `.tf` files in `modules/`  
+✅ **No Duplication**: Variables and outputs declared once in `modules/variables.tf` and `modules/outputs.tf`
+
+### Trade-offs
+
+⚠️ **Tight Coupling**: All resources are in one module, so you can't selectively deploy only networking or only Jenkins  
+⚠️ **Variable Passing**: Root must pass ALL required variables to the module in one call  
+⚠️ **Learning Curve**: Developers must understand the boundary between root and module scopes
+
+### When to Use This Pattern
+
+✅ **Good for:**
+
+- Complete application stacks deployed together (like this Jenkins setup)
+- Projects where all resources are interdependent
+- Small to medium infrastructure projects
+- Academic/learning projects demonstrating Terraform concepts
+
+❌ **Consider alternatives for:**
+
+- Microservices architectures requiring independent deployments
+- Multi-environment setups needing selective resource updates
+- Large enterprise projects with multiple teams managing different components
+
+---
+
 ### 📋 Architectural Decisions for Academic Context
 
 This project implements certain architectural patterns that differ from production best practices. These decisions were made deliberately for educational purposes and cost optimization:

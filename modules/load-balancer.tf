@@ -1,30 +1,11 @@
 # Input Variables
-variable "lb_name" {}
-variable "lb_type" {}
-variable "is_external" { default = false }
-variable "sg_enable_ssh_https" {}
-variable "subnet_ids" {}
-variable "tag_name" {}
-variable "lb_target_group_arn" {}
-variable "ec2_instance_id" {}
-variable "lb_listner_port" {}
-variable "lb_listner_protocol" {}
-variable "lb_listner_default_action" {}
 #variable "lb_https_listner_port" {}
 #variable "lb_https_listner_protocol" {}
 #variable "jenkinsDemoGitea_acm_arn" {}
-variable "lb_target_group_attachment_port" {}
-variable "common_tags" {}
 
 #Output: DNS name of the load Balancer
-output "aws_lb_dns_name" {
-  value = aws_lb.jenkinsDemoGitea_lb.dns_name
-}
 
 #Output:Zone ID of the Load Balancer
-output "aws_lb_zone_id" {
-  value = aws_lb.jenkinsDemoGitea_lb.zone_id
-}
 
 #Resource: Application Load Balancer
 resource "aws_lb" "jenkinsDemoGitea_lb" {
@@ -41,13 +22,6 @@ resource "aws_lb" "jenkinsDemoGitea_lb" {
     Purpose = "Jenkins CI/CD"
   })
 
-}
-
-# Resource: Attach EC2 instance to target group
-resource "aws_lb_target_group_attachment" "jenkinsDemoGitea_lb_target_group_attachment" {
-  target_group_arn = var.lb_target_group_arn
-  target_id        = var.ec2_instance_id 
-  port             = var.lb_target_group_attachment_port
 }
 
 # Resource: HTTP listener

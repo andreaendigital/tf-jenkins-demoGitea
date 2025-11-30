@@ -1,32 +1,8 @@
 # Input variables for Jenkins EC2 instance
-variable "ami_id" {}
-variable "instance_type" {}
-variable "tag_name" {}
-variable "public_key" {}
-variable "subnet_id" {}
-variable "sg_for_jenkins" {}
-variable "enable_public_ip_address" {}
-variable "user_data_install_jenkins" {}
-variable "common_tags" {}
-
-# Output: SSH connection string (customized for Windows user Andrea)
-output "ssh_connection_string_for_ec2" {
-  value = format(
-    "ssh -i C:/Users/Andrea/.ssh/aws_ec2_terraform ec2-user@%s",
-    aws_instance.jenkins_ec2_instance.public_ip
-  )
-}
 
 
-# Output: EC2 instance ID
-output "jenkins_ec2_instance_ip" {
-  value = aws_instance.jenkins_ec2_instance.id
-}
 
-# Output: EC2 public IP
-output "jenkinsDemoGitea_ec2_instance_public_ip" {
-  value = aws_instance.jenkins_ec2_instance.public_ip
-}
+
 
 # Resource: EC2 instance for Jenkins
 resource "aws_instance" "jenkins_ec2_instance" {
