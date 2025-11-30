@@ -6,7 +6,7 @@ resource "aws_lb_target_group" "jenkinsDemoGitea_lb_target_group" {
   name     = var.lb_target_group_name
   port     = var.lb_target_group_port
   protocol = var.lb_target_group_protocol
-  vpc_id   = var.vpc_id
+  vpc_id   = aws_vpc.jenkinsDemoGitea_vpc_us_east_1.id
 
     health_check {
     path                = "/login"

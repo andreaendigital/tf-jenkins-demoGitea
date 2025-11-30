@@ -5,7 +5,7 @@
 resource "aws_security_group" "jenkinsDemoGitea_sg_alb" {
   name        = var.alb_sg_name
   description = "Security group for Application Load Balancer - allows HTTP/HTTPS from internet"
-  vpc_id      = var.vpc_id
+  vpc_id      = aws_vpc.jenkinsDemoGitea_vpc_us_east_1.id
 
   ingress {
     description = "Allow HTTP from internet"

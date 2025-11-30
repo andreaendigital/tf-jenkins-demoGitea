@@ -12,8 +12,8 @@ resource "aws_lb" "jenkinsDemoGitea_lb" {
   name               = var.lb_name
   internal           = var.is_external
   load_balancer_type = var.lb_type
-  security_groups    = [var.sg_enable_ssh_https]
-  subnets            = var.subnet_ids # Replace with subnet IDs
+  security_groups    = [aws_security_group.jenkinsDemoGitea_sg_alb.id]
+  subnets            = aws_subnet.jenkinsDemoGitea_public_subnets[*].id
 
   enable_deletion_protection = false
 

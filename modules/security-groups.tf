@@ -6,7 +6,7 @@
 resource "aws_security_group" "jenkinsDemoGitea_sg_web" {
   name        = var.ec2_sg_name
   description = "Allow SSH from authorized admin IPs only"
-  vpc_id      = var.vpc_id
+  vpc_id      = aws_vpc.jenkinsDemoGitea_vpc_us_east_1.id
 
   ingress {
     description = "Allow SSH from authorized admin IPs (configured via SSM Parameter Store)"
@@ -34,14 +34,14 @@ resource "aws_security_group" "jenkinsDemoGitea_sg_web" {
 resource "aws_security_group" "jenkinsDemoGitea_sg_jenkins" {
   name        = var.ec2_jenkins_sg_name
   description = "Allow access to Jenkins on port 8080 only from Application Load Balancer"
-  vpc_id      = var.vpc_id
+  vpc_id      = aws_vpc.jenkinsDemoGitea_vpc_us_east_1.id
 
   ingress {
     description     = "Allow Jenkins UI access only from ALB"
     from_port       = 8080
     to_port         = 8080
     protocol        = "tcp"
-    security_groups = [var.alb_security_group_id]
+    security_groups = [aws_security_group.jenkinsDemoGitea_sg_alb.id]
   }
 
   egress {
