@@ -8,7 +8,7 @@
 #Output:Zone ID of the Load Balancer
 
 #Resource: Application Load Balancer
-resource "aws_lb" "jenkinsDemoGitea_lb" {
+resource "aws_lb" "jenkinsDemoGitea_alb" {
   name               = var.lb_name
   internal           = var.is_external
   load_balancer_type = var.lb_type
@@ -26,13 +26,13 @@ resource "aws_lb" "jenkinsDemoGitea_lb" {
 
 # Resource: HTTP listener
 resource "aws_lb_listener" "jenkinsDemoGitea_lb_listener" {
-  load_balancer_arn = aws_lb.jenkinsDemoGitea_lb.arn
+  load_balancer_arn = aws_lb.jenkinsDemoGitea_alb.arn
   port              = var.lb_listner_port
   protocol          = var.lb_listner_protocol
 
   default_action {
     type             = var.lb_listner_default_action
-    target_group_arn = var.lb_target_group_arn
+    target_group_arn = aws_lb_target_group.jenkinsDemoGitea_lb_target_group.arn
   }
 }
 
