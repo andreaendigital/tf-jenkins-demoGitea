@@ -1,4 +1,8 @@
 #!/bin/bash
+# Jenkins installer script for jenkinsDemoGitea project
+# Target: Amazon Linux 2023 (us-east-1, Free Tier eligible)
+# This script installs Java 17, Jenkins, and configures systemd services
+
 sudo yum update -y
 sudo yum install -y java-17-amazon-corretto
 sudo wget -O /etc/yum.repos.d/jenkins.repo https://pkg.jenkins.io/redhat-stable/jenkins.repo
@@ -7,10 +11,10 @@ sudo yum install -y jenkins
 sudo systemctl enable jenkins
 sudo systemctl start jenkins
 
-# jenkins-installer-amazon-linux.sh → para Amazon Linux 2023 (us-east-1 Free Tier)
-
-
-# jenkins-installer-ubuntu.sh → para Ubuntu/Debian (si se usa otra AMI) :
+# ============================================================================
+# Alternative: Jenkins installer for Ubuntu/Debian (if using different AMI)
+# Uncomment the section below if you switch to Ubuntu-based EC2 instances
+# ============================================================================
 
 #!/bin/bash
 #sudo apt-get update

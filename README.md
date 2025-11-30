@@ -19,7 +19,7 @@ This repository provisions a Jenkins server on AWS using Terraform. It includes 
 
 1. Clone the repository:
 
-   git clone https://github.com/... #completar
+   git clone https://github.com/andreaendigital/tf-jenkins-demoGitea
    cd jenkins-infra
 
 ```bash
