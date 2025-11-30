@@ -8,12 +8,28 @@ resource "aws_security_group" "jenkinsDemoGitea_sg_web" {
   description = "Allow SSH from authorized admin IPs only"
   vpc_id      = aws_vpc.jenkinsDemoGitea_vpc_us_east_1.id
 
-  ingress {
-    description = "Allow SSH from authorized admin IPs (configured via SSM Parameter Store)"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = var.admin_ips
+  # IPv4 SSH access
+  dynamic "ingress" {
+    for_each = [for ip in var.admin_ips : ip if can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}/[0-9]{1,2}$", ip))]
+    content {
+      description = "Allow SSH from authorized admin IPs (IPv4)"
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = [ingress.value]
+    }
+  }
+
+  # IPv6 SSH access
+  dynamic "ingress" {
+    for_each = [for ip in var.admin_ips : ip if can(regex(":", ip))]
+    content {
+      description      = "Allow SSH from authorized admin IPs (IPv6)"
+      from_port        = 22
+      to_port          = 22
+      protocol         = "tcp"
+      ipv6_cidr_blocks = [ingress.value]
+    }
   }
 
   egress {
