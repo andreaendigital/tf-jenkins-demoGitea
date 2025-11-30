@@ -89,6 +89,7 @@ Admin IPs only (configured in AWS SSM)
 ```
 
 **Key Security Features:**
+
 - ✅ **SSH restricted to admin IPs**: Only authorized administrators can SSH (stored securely in AWS SSM Parameter Store)
 - ✅ **Jenkins not directly exposed**: Port 8080 only accepts traffic from ALB, not from internet
 - ✅ **ALB as single entry point**: All web traffic goes through load balancer
@@ -228,6 +229,7 @@ aws ssm put-parameter \
 ```
 
 **Example:**
+
 ```bash
 # If your IP is 203.0.113.45:
 aws ssm put-parameter \
@@ -269,10 +271,7 @@ Your `terraform-user` needs these permissions to read the parameter:
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": [
-        "ssm:GetParameter",
-        "ssm:GetParameters"
-      ],
+      "Action": ["ssm:GetParameter", "ssm:GetParameters"],
       "Resource": "arn:aws:ssm:us-east-1:*:parameter/jenkins/*"
     }
   ]
@@ -280,10 +279,11 @@ Your `terraform-user` needs these permissions to read the parameter:
 ```
 
 To add this policy:
+
 1. Go to AWS Console → IAM → Users → terraform-user
 2. Click "Add permissions" → "Create inline policy"
 3. Switch to JSON tab and paste the above policy
-4. Name it: `JenkinsSSMReadAccess`
+4. Name it: `TerraformSSMPolicy` (or any name you prefer)
 
 ---
 
