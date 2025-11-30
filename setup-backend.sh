@@ -73,16 +73,14 @@ else
 fi
 
 echo ""
-
-# Step 3: Initialize main infrastructure with S3 backend
-echo -e "${YELLOW}🔧 Step 3: Initializing main infrastructure with S3 backend${NC}"
-terraform init
-
+echo -e "${GREEN}✅ Bootstrap complete!${NC}"
 echo ""
-echo -e "${GREEN}✅ Setup complete!${NC}"
+echo "Backend resources created:"
+echo "  S3 Bucket: ${BUCKET_NAME}"
+echo "  DynamoDB Table: ${DYNAMODB_TABLE}"
+echo "  provider.tf: Updated with backend configuration"
 echo ""
-echo "Next steps:"
-echo "  1. Review your configuration: terraform plan"
-echo "  2. Apply the infrastructure: terraform apply"
+echo -e "${YELLOW}Next step: Run manually${NC}"
+echo "  terraform init"
 echo ""
 echo "Your Terraform state will be stored in: s3://${BUCKET_NAME}/jenkins/terraform.tfstate"

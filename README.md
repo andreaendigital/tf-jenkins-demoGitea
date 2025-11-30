@@ -166,6 +166,33 @@ For production deployments, implement multi-AZ architecture with private subnets
 
 ---
 
+## 🚀 Deployment Overview
+
+This repository uses a **two-phase deployment** approach:
+
+### Phase 1: Backend Setup (S3 + DynamoDB)
+
+**Purpose**: Creates the infrastructure to store Terraform state remotely  
+**Action**: Run `./setup-backend.sh`  
+**What it does**:
+
+- Creates S3 bucket for state storage (versioned, encrypted)
+- Creates DynamoDB table for state locking
+- Automatically configures `provider.tf` with backend settings
+
+### Phase 2: Infrastructure Deployment
+
+**Purpose**: Deploys Jenkins infrastructure (VPC, EC2, ALB, Security Groups)  
+**Action**: Run `terraform init`, `terraform plan`, `terraform apply`  
+**State storage**: Terraform state is automatically stored in the S3 bucket created in Phase 1
+
+**Why this approach?**  
+Terraform needs an S3 bucket to store its state **before** it can deploy infrastructure. This creates a "chicken-and-egg" problem. The bootstrap phase solves this by creating the backend infrastructure first using local state, then the main infrastructure uses the remote S3 backend.
+
+📖 **Detailed documentation**: See [REMOTE-STATE-SETUP.md](./REMOTE-STATE-SETUP.md) for complete backend setup guide.
+
+---
+
 ## ⚡ Quick Start
 
 ### Prerequisites
@@ -325,7 +352,40 @@ admin_ips_fallback = [
 
 ---
 
-### Step 5: Configure Terraform variables
+### Step 5: Setup Backend (S3 + DynamoDB) 🏗️
+
+**Run the automated backend setup script:**
+
+```bash
+./setup-backend.sh
+```
+
+This will:
+
+1. Create S3 bucket for Terraform state storage
+2. Create DynamoDB table for state locking
+3. Update `provider.tf` with backend configuration
+4. Display next steps
+
+**Expected output:**
+
+```
+✅ Bootstrap complete!
+
+Backend resources created:
+  S3 Bucket: terraform-state-jenkins
+  DynamoDB Table: terraform-state-locks
+  provider.tf: Updated with backend configuration
+
+Next step: Run manually
+  terraform init
+```
+
+📖 **Alternative methods**: See [REMOTE-STATE-SETUP.md](./REMOTE-STATE-SETUP.md) for manual setup or troubleshooting.
+
+---
+
+### Step 6: Configure Terraform variables
 
 Update `terraform.tfvars` with your settings:
 
@@ -341,24 +401,24 @@ vpc_cidr = "10.0.0.0/16"
 cidr_public_subnet = ["10.0.1.0/24"]
 ```
 
-### Step 6: Initialize and deploy
+### Step 7: Initialize and deploy
 
 ```bash
-# Initialize Terraform (downloads providers)
+# Initialize Terraform (downloads providers, configures S3 backend)
 terraform init
 
-# Preview changes
+# Preview the infrastructure changes
 terraform plan
 
-# Apply configuration (type 'yes' when prompted)
+# Deploy the infrastructure
 terraform apply
-
-# Note: Deployment takes ~5-10 minutes
 ```
 
-### Step 7: Access Jenkins
+**Note**: After `setup-backend.sh` completes, your Terraform state will be stored in S3 (`s3://terraform-state-jenkins/jenkins/terraform.tfstate`), not locally.
 
-After deployment, get the connection details:
+### Step 8: Access Jenkins
+
+After successful deployment, Terraform outputs the connection details:
 
 ```bash
 # Get Load Balancer DNS name
