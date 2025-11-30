@@ -26,7 +26,12 @@ graph TB
                 PrivSub1["Private Subnet<br/>10.0.3.0/24"]
             end
 
-            ALB["⚖️ Application Load Balancer<br/>(HTTP/HTTPS Port 80/443)"]
+            subgraph AZ2["📍 Availability Zone: us-east-1b"]
+                PubSub2["Public Subnet<br/>10.0.2.0/24"]
+                PrivSub2["Private Subnet<br/>10.0.4.0/24"]
+            end
+
+            ALB["⚖️ Application Load Balancer<br/>(HTTP/HTTPS Port 80/443)<br/>⚠️ Spans both AZs (AWS requirement)"]
 
             subgraph SecurityGroups["🔒 Security Groups (Defense-in-Depth)"]
                 SGALB["SG-ALB<br/>(HTTP 80, HTTPS 443<br/>from 0.0.0.0/0)"]
@@ -34,7 +39,7 @@ graph TB
                 SGJenkins["SG-Jenkins<br/>(Port 8080<br/>from ALB SG only)"]
             end
 
-            EC2["🖥️ EC2 Instance<br/>Jenkins Server<br/>Amazon Linux 2023<br/>t3.small"]
+            EC2["🖥️ EC2 Instance<br/>Jenkins Server<br/>Amazon Linux 2023<br/>t3.small<br/>(Running in us-east-1a)"]
         end
 
         SSM["📦 SSM Parameter Store<br/>/jenkins/admin_ips"]
@@ -46,6 +51,7 @@ graph TB
     Admin -.->|"SSH (Port 22)<br/>(If IP authorized)"| EC2
 
     PubSub1 ---|Contains| ALB
+    PubSub2 ---|Contains| ALB
     PubSub1 ---|Contains| EC2
 
     SGALB -->|Applied to| ALB
@@ -69,8 +75,14 @@ graph TB
 
 ### Key Components
 
-- **VPC (10.0.0.0/16)**: Isolated network with public and private subnets in a single availability zone
+- **VPC (10.0.0.0/16)**: Isolated network with public and private subnets across **two availability zones**
+- **Multi-AZ Architecture**: Infrastructure spans **us-east-1a** and **us-east-1b** for high availability
+  - **Public Subnets**: `10.0.1.0/24` (us-east-1a) and `10.0.2.0/24` (us-east-1b)
+  - **Private Subnets**: `10.0.3.0/24` (us-east-1a) and `10.0.4.0/24` (us-east-1b)
 - **Application Load Balancer**: Distributes HTTP traffic (port 80) to Jenkins on port 8080
+  - **⚠️ Technical Requirement**: AWS Application Load Balancers **require at least 2 subnets in different Availability Zones**
+  - This is a mandatory AWS architectural requirement for ALB high availability and fault tolerance
+  - Even for development environments, this multi-AZ setup cannot be avoided when using ALB
 - **EC2 Instance**: t3.small instance running Amazon Linux 2023 with Jenkins pre-installed
 - **Security Groups (Defense-in-Depth)**:
   - **SG-ALB**: Allows HTTP (80) and HTTPS (443) from internet (0.0.0.0/0) - applied to ALB
@@ -78,6 +90,23 @@ graph TB
   - **SG-Jenkins**: Allows port 8080 only from ALB Security Group (not from internet) - applied to EC2
 - **AWS SSM Parameter Store**: Stores authorized admin IP addresses securely (`/jenkins/admin_ips`)
 - **Internet Gateway**: Enables public internet access for the VPC
+
+### 🏛️ Why Two Availability Zones?
+
+**Technical Reason**: AWS Application Load Balancers have a **hard architectural requirement** that mandates deployment across at least 2 subnets in 2 different Availability Zones. This is not configurable and cannot be bypassed.
+
+**AWS Rationale**:
+- **High Availability**: If one AZ fails, the ALB continues serving traffic from the healthy AZ
+- **Fault Tolerance**: AWS ensures load balancer nodes are distributed across multiple physical data centers
+- **Service Level Agreement (SLA)**: Multi-AZ deployment is required for AWS's 99.99% availability guarantee
+- **Automatic Failover**: ALB automatically removes unhealthy targets and routes traffic to healthy zones
+
+**Cost Consideration**: While this requires additional networking resources (extra subnets, route table associations), the actual cost impact is minimal since:
+- Subnets themselves are free (you only pay for resources within them)
+- Route table associations are free
+- You can still run a single EC2 instance (placed in one AZ) while the ALB spans both zones
+
+**Alternative**: If you want to avoid multi-AZ requirements, you would need to use a **Network Load Balancer (NLB)** or **Classic Load Balancer**, but ALB is recommended for HTTP/HTTPS workloads due to better feature set (path-based routing, host-based routing, HTTP/2, WebSocket support).
 
 ### 🔐 Security Architecture
 
