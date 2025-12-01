@@ -1,0 +1,33 @@
+# terraform.tfvars.local - Local configuration (NOT COMMITTED TO GIT)
+#
+# This file is for local/sensitive values that should NOT be committed to version control.
+# Copy this file to terraform.tfvars.local and customize with your values.
+#
+# IMPORTANT: terraform.tfvars.local is in .gitignore and will not be committed
+
+# ============================================================================
+# OPTION 1: Use AWS SSM Parameter Store (Recommended for production/teams)
+# ============================================================================
+# Set to true to read admin IPs from AWS SSM Parameter Store
+# You must create the parameter first (see README for instructions)
+use_ssm_for_admin_ips = true
+
+# ============================================================================
+# OPTION 2: Use fallback variable (For local development/testing)
+# ============================================================================
+# If SSM is not configured, set use_ssm_for_admin_ips = false and uncomment below:
+
+# use_ssm_for_admin_ips = false
+# admin_ips_fallback = [
+#   "192.168.1.100/32",  # Your IP address
+#   "203.0.113.50/32"    # Team member IP address
+# ]
+
+# ============================================================================
+# How to find your current IP address:
+# ============================================================================
+# Linux/Mac:   curl https://api.ipify.org
+# Windows:     Invoke-WebRequest -Uri https://api.ipify.org | Select-Object -ExpandProperty Content
+# Or visit:    https://whatismyipaddress.com
+#
+# Format: Always use CIDR notation with /32 for single IP (e.g., "203.0.113.5/32")
