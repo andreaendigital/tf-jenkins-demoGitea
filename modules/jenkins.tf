@@ -14,6 +14,13 @@ resource "aws_instance" "jenkinsDemoGitea_ec2_instance_ip" {
   associate_public_ip_address = var.enable_public_ip_address
   user_data                   = var.user_data_install_jenkins
 
+  root_block_device {
+    volume_size           = 20
+    volume_type           = "gp3"
+    delete_on_termination = true
+    encrypted             = false
+  }
+
   tags = merge(var.common_tags, {
     Name    = var.tag_name
     Purpose = "Jenkins CI/CD"
