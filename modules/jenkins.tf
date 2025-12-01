@@ -27,10 +27,9 @@ resource "aws_instance" "jenkinsDemoGitea_ec2_instance_ip" {
 }
 
 resource "aws_key_pair" "jenkinsDemoGitea_ec2_instance_public_key" {
-  key_name   = "aws_ec2_terraform"
-  public_key = var.public_key
-
-  lifecycle {
-    ignore_changes = [public_key]
-  }
+  # Changed key name to force AWS to register it fresh
+  key_name   = "jenkins-key-gitea"
+  
+  # Read the actual public key from your local filesystem
+  public_key = file("C:/Users/Andrea/.ssh/id_rsa.pub")
 }
