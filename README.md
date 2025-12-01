@@ -84,6 +84,8 @@ graph TB
   - This is a mandatory AWS architectural requirement for ALB high availability and fault tolerance
   - Even for development environments, this multi-AZ setup cannot be avoided when using ALB
 - **EC2 Instance**: t3.small instance running Amazon Linux 2023 with Jenkins pre-installed
+  - **Storage**: 20GB gp3 root volume (configured for Jenkins builds, artifacts, and plugins)
+  - **SSH Key**: Uses local SSH key from `~/.ssh/id_rsa.pub` (key pair: `jenkins-key-gitea`)
 - **Security Groups (Defense-in-Depth)**:
   - **SG-ALB**: Allows HTTP (80) and HTTPS (443) from internet (0.0.0.0/0) - applied to ALB
   - **SG-SSH**: Allows SSH (22) only from authorized admin IPs (configured via AWS SSM) - applied to EC2
@@ -96,12 +98,14 @@ graph TB
 **Technical Reason**: AWS Application Load Balancers have a **hard architectural requirement** that mandates deployment across at least 2 subnets in 2 different Availability Zones. This is not configurable and cannot be bypassed.
 
 **AWS Rationale**:
+
 - **High Availability**: If one AZ fails, the ALB continues serving traffic from the healthy AZ
 - **Fault Tolerance**: AWS ensures load balancer nodes are distributed across multiple physical data centers
 - **Service Level Agreement (SLA)**: Multi-AZ deployment is required for AWS's 99.99% availability guarantee
 - **Automatic Failover**: ALB automatically removes unhealthy targets and routes traffic to healthy zones
 
 **Cost Consideration**: While this requires additional networking resources (extra subnets, route table associations), the actual cost impact is minimal since:
+
 - Subnets themselves are free (you only pay for resources within them)
 - Route table associations are free
 - You can still run a single EC2 instance (placed in one AZ) while the ALB spans both zones
@@ -134,6 +138,174 @@ Admin IPs only (configured in AWS SSM)
 - ✅ **Jenkins not directly exposed**: Port 8080 only accepts traffic from ALB, not from internet
 - ✅ **ALB as single entry point**: All web traffic goes through load balancer
 - ✅ **No hardcoded IPs**: Sensitive IP addresses stored in AWS SSM or local config files (.gitignore)
+- ✅ **IPv4 and IPv6 Support**: Security groups automatically detect and apply correct CIDR rules for both IP versions
+
+---
+
+## 🔧 Technical Decisions and Implementation Details
+
+This section documents important technical decisions and solutions implemented during development.
+
+### 🌐 IPv4/IPv6 Dual Stack Support
+
+**Challenge**: Admin IP addresses can be either IPv4 or IPv6 depending on the ISP and network configuration.
+
+**Solution**: Implemented dynamic security group rules that automatically detect IP version and apply appropriate CIDR notation.
+
+**Implementation** (`modules/security-groups.tf`):
+
+```terraform
+# IPv4 SSH access
+dynamic "ingress" {
+  for_each = [for ip in var.admin_ips : ip if can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}/[0-9]{1,2}$", ip))]
+  content {
+    description = "Allow SSH from authorized admin IPs (IPv4)"
+    from_port   = 22
+    to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [ingress.value]  # IPv4 uses cidr_blocks
+  }
+}
+
+# IPv6 SSH access
+dynamic "ingress" {
+  for_each = [for ip in var.admin_ips : replace(ip, "/32", "/128") if can(regex(":", ip))]
+  content {
+    description      = "Allow SSH from authorized admin IPs (IPv6)"
+    from_port        = 22
+    to_port          = 22
+    protocol         = "tcp"
+    ipv6_cidr_blocks = [ingress.value]  # IPv6 uses ipv6_cidr_blocks
+  }
+}
+```
+
+**Key Features**:
+
+- **Automatic Detection**: Uses regex to distinguish IPv4 (dots) from IPv6 (colons)
+- **CIDR Normalization**: Converts incorrect IPv6 `/32` notation to `/128` (single host)
+- **Separate Rules**: AWS requires IPv4 in `cidr_blocks`, IPv6 in `ipv6_cidr_blocks`
+- **No Manual Configuration**: Works transparently with SSM Parameter Store values
+
+**Example SSM Values**:
+
+```bash
+# IPv4 only
+aws ssm put-parameter --name "/jenkins/admin_ips" --value "186.189.100.3/32"
+
+# IPv6 only
+aws ssm put-parameter --name "/jenkins/admin_ips" --value "2803:c180:f170:1261:8949:1b88:188b:874c/128"
+
+# Both (comma-separated)
+aws ssm put-parameter --name "/jenkins/admin_ips" --value "186.189.100.3/32,2803:c180:f170:1261:8949:1b88:188b:874c/128"
+```
+
+### 🔑 SSH Key Management
+
+**Challenge**: Managing SSH keys securely without hardcoding them in version control.
+
+**Solution**: Read SSH public key directly from local filesystem instead of passing as Terraform variable.
+
+**Implementation** (`modules/jenkins.tf`):
+
+```terraform
+resource "aws_key_pair" "jenkinsDemoGitea_ec2_instance_public_key" {
+  key_name   = "jenkins-key-gitea"
+  public_key = file("C:/Users/Andrea/.ssh/id_rsa.pub")  # Windows path
+  # Linux/Mac: file("~/.ssh/id_rsa.pub") or file("/home/user/.ssh/id_rsa.pub")
+}
+```
+
+**Benefits**:
+
+- ✅ **No sensitive data in git**: Public key never stored in `terraform.tfvars` or version control
+- ✅ **Team flexibility**: Each developer uses their own SSH key automatically
+- ✅ **Simpler configuration**: No need to copy/paste long SSH key strings
+- ✅ **Standard location**: Uses SSH default location (`~/.ssh/`)
+
+**Key Pair Name**: `jenkins-key-gitea` (avoids conflicts with other AWS key pairs like `aws_ec2_terraform`)
+
+### 📦 Jenkins Installation Fix
+
+**Problem**: Jenkins installation was failing during EC2 bootstrap with GPG key verification error:
+
+```
+The GPG keys listed for the "Jenkins-stable" repository are already installed but they are not correct for this package.
+```
+
+**Root Cause**: Jenkins updated their GPG signing key in 2023. The old key (`jenkins.io.key`) is deprecated and causes yum installation to abort.
+
+**Solution**: Updated installer script to use the new 2023 GPG key.
+
+**Change** (`jenkins-runner-script/jenkins-installer.sh`):
+
+```bash
+# ❌ Old (deprecated - causes installation failure)
+sudo rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io.key
+
+# ✅ New (current - works correctly)
+sudo rpm --import https://pkg.jenkins.io/redhat-stable/jenkins.io-2023.key
+```
+
+**Impact**: Jenkins now installs successfully on first boot without manual intervention.
+
+### 💾 EC2 Root Volume Configuration
+
+**Decision**: Increase root volume from AWS default 8GB to 20GB.
+
+**Rationale**:
+
+- **Jenkins Workspace**: Build jobs require temporary disk space for compilation, testing, artifacts
+- **Plugin Storage**: Jenkins plugins and their dependencies consume significant space over time
+- **Log Files**: Build logs, system logs, and Jenkins logs accumulate
+- **Docker Images** (if enabled): Docker layer caching requires substantial storage
+- **Future Growth**: Prevents running out of space during critical builds
+
+**Implementation** (`modules/jenkins.tf`):
+
+```terraform
+resource "aws_instance" "jenkinsDemoGitea_ec2_instance_ip" {
+  # ... other configuration ...
+
+  root_block_device {
+    volume_size           = 20    # GB (default is 8GB)
+    volume_type           = "gp3" # General Purpose SSD (better performance than gp2)
+    delete_on_termination = true  # Clean up on instance termination
+    encrypted             = false # Enable for compliance requirements
+  }
+}
+```
+
+**Cost Impact**: Minimal (~$2/month for 20GB gp3 vs ~$0.80/month for 8GB)
+
+**Performance**: gp3 provides 3,000 IOPS baseline (vs gp2's variable IOPS based on size)
+
+### 🎯 Module Internal References
+
+**Challenge**: Resources within the unified module need to reference each other without creating circular dependencies.
+
+**Solution**: Use direct resource references instead of variables for internal module resources.
+
+**Example**:
+
+```terraform
+# ✅ Correct: Direct reference within module
+resource "aws_instance" "jenkinsDemoGitea_ec2_instance_ip" {
+  subnet_id              = aws_subnet.jenkinsDemoGitea_public_subnets[0].id
+  vpc_security_group_ids = [
+    aws_security_group.jenkinsDemoGitea_sg_web.id,
+    aws_security_group.jenkinsDemoGitea_sg_jenkins.id
+  ]
+}
+
+# ❌ Incorrect: Using variables for internal references
+resource "aws_instance" "jenkinsDemoGitea_ec2_instance_ip" {
+  subnet_id              = var.subnet_id      # Don't do this for internal resources
+  vpc_security_group_ids = var.security_groups # Don't do this for internal resources
+}
+```
+
+**Key Principle**: Variables (`var.*`) are only for inputs from the root module. Internal module resources reference each other directly using `aws_resource.name.attribute` syntax.
 
 ---
 
@@ -363,7 +535,9 @@ Terraform needs an S3 bucket to store its state **before** it can deploy infrast
 1. **AWS Account** with appropriate permissions
 2. **AWS CLI** configured with credentials (`aws configure`)
 3. **Terraform** installed (v1.0+)
-4. **SSH key pair** generated
+4. **SSH key pair** generated at `~/.ssh/id_rsa.pub` (or `C:/Users/YourUser/.ssh/id_rsa.pub` on Windows)
+   - ⚠️ **Important**: The Terraform code reads the SSH key from this default location
+   - If your key is elsewhere, update the path in `modules/jenkins.tf` line 32
 
 ### Step 1: Clone the repository
 
@@ -393,13 +567,27 @@ export AWS_DEFAULT_REGION="us-east-1"
 
 ### Step 3: Generate SSH key (if you don't have one)
 
-```bash
-# Generate a new SSH key pair
-ssh-keygen -t rsa -b 4096 -f ~/.ssh/aws_ec2_terraform -N ""
+⚠️ **Important**: The key must be at `~/.ssh/id_rsa.pub` (or update `modules/jenkins.tf` line 32 with your path)
 
-# Get your public key (you'll need this for terraform.tfvars)
-cat ~/.ssh/aws_ec2_terraform.pub
+```bash
+# Generate a new SSH key pair at the default location
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa -N ""
+
+# Verify the public key was created
+cat ~/.ssh/id_rsa.pub
 ```
+
+**Windows PowerShell**:
+
+```powershell
+# Generate key
+ssh-keygen -t rsa -b 4096 -f $env:USERPROFILE\.ssh\id_rsa
+
+# View public key
+Get-Content $env:USERPROFILE\.ssh\id_rsa.pub
+```
+
+**Note**: The Terraform configuration automatically reads this file. You don't need to copy/paste it into `terraform.tfvars`.
 
 ### Step 4: Configure Admin IPs for SSH Access 🔐
 
@@ -548,14 +736,11 @@ Next step: Run manually
 
 ---
 
-### Step 6: Configure Terraform variables
+### Step 6: Configure Terraform variables (Optional)
 
-Update `terraform.tfvars` with your settings:
+The default configuration works out of the box. Optionally customize `terraform.tfvars`:
 
 ```hcl
-# Required: Your SSH public key (copy from Step 3)
-public_key = "ssh-rsa AAAAB3Nza... your-key-here"
-
 # Optional: Update if using different region or AMI
 ec2_ami_id = "ami-0157af9aea2eef346"  # Amazon Linux 2023 in us-east-1
 
