@@ -37,6 +37,6 @@ resource "aws_key_pair" "jenkinsDemoGitea_ec2_instance_public_key" {
   # Changed key name to force AWS to register it fresh
   key_name   = "jenkins-key-gitea"
   
-  # Read the actual public key from your local filesystem
-  public_key = file("C:/Users/Andrea/.ssh/id_rsa.pub")
+  # Read the SSH public key from user's home directory (works on any OS)
+  public_key = file(pathexpand("~/.ssh/id_rsa.pub"))
 }

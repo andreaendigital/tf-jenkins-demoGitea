@@ -202,26 +202,33 @@ aws ssm put-parameter --name "/jenkins/admin_ips" --value "186.189.100.3/32,2803
 
 ### 🔑 SSH Key Management
 
-**Challenge**: Managing SSH keys securely without hardcoding them in version control.
+**Challenge**: Managing SSH keys securely without hardcoding them in version control, while ensuring portability across different operating systems and users.
 
-**Solution**: Read SSH public key directly from local filesystem instead of passing as Terraform variable.
+**Solution**: Use Terraform's `pathexpand()` function to read SSH public key from the user's home directory, automatically adapting to any OS.
 
 **Implementation** (`modules/jenkins.tf`):
 
 ```terraform
 resource "aws_key_pair" "jenkinsDemoGitea_ec2_instance_public_key" {
   key_name   = "jenkins-key-gitea"
-  public_key = file("C:/Users/Andrea/.ssh/id_rsa.pub")  # Windows path
-  # Linux/Mac: file("~/.ssh/id_rsa.pub") or file("/home/user/.ssh/id_rsa.pub")
+
+  # pathexpand() automatically resolves ~ to the correct home directory:
+  # Windows: C:/Users/username/.ssh/id_rsa.pub
+  # Linux:   /home/username/.ssh/id_rsa.pub
+  # Mac:     /Users/username/.ssh/id_rsa.pub
+  public_key = file(pathexpand("~/.ssh/id_rsa.pub"))
 }
 ```
 
 **Benefits**:
 
 - ✅ **No sensitive data in git**: Public key never stored in `terraform.tfvars` or version control
-- ✅ **Team flexibility**: Each developer uses their own SSH key automatically
+- ✅ **Cross-platform compatibility**: Works on Windows, Linux, and macOS without code changes
+- ✅ **Team flexibility**: Each developer uses their own SSH key automatically from standard location
+- ✅ **Zero configuration**: No need to modify code when cloning the repository
 - ✅ **Simpler configuration**: No need to copy/paste long SSH key strings
-- ✅ **Standard location**: Uses SSH default location (`~/.ssh/`)
+
+**How it works**: When any user runs `terraform apply`, Terraform reads their local SSH public key from the standard location in their home directory and uploads it to AWS as the key pair.
 
 **Key Pair Name**: `jenkins-key-gitea` (avoids conflicts with other AWS key pairs like `aws_ec2_terraform`)
 
@@ -535,9 +542,9 @@ Terraform needs an S3 bucket to store its state **before** it can deploy infrast
 1. **AWS Account** with appropriate permissions
 2. **AWS CLI** configured with credentials (`aws configure`)
 3. **Terraform** installed (v1.0+)
-4. **SSH key pair** generated at `~/.ssh/id_rsa.pub` (or `C:/Users/YourUser/.ssh/id_rsa.pub` on Windows)
-   - ⚠️ **Important**: The Terraform code reads the SSH key from this default location
-   - If your key is elsewhere, update the path in `modules/jenkins.tf` line 32
+4. **SSH key pair** generated at `~/.ssh/id_rsa.pub` (standard location)
+   - ⚠️ **Note**: Terraform automatically reads from this location using `pathexpand()`
+   - Works on Windows (`C:/Users/YourUser/.ssh/id_rsa.pub`), Linux, and macOS
 
 ### Step 1: Clone the repository
 
@@ -567,7 +574,7 @@ export AWS_DEFAULT_REGION="us-east-1"
 
 ### Step 3: Generate SSH key (if you don't have one)
 
-⚠️ **Important**: The key must be at `~/.ssh/id_rsa.pub` (or update `modules/jenkins.tf` line 32 with your path)
+⚠️ **Important**: The key should be at the standard location `~/.ssh/id_rsa.pub` for automatic detection.
 
 ```bash
 # Generate a new SSH key pair at the default location
@@ -859,3 +866,83 @@ TF-JENKINS-DEMOGITEA/
 5. **Easier Maintenance**: Single-file modules are easier to review, update, and understand at a glance
 
 This structure is ideal for modules that don't require multiple files (variables, outputs, etc.) and keeps the codebase clean and organized.
+
+### Technical Impact on main.tf Structure
+
+This architectural decision fundamentally changed how the root `main.tf` orchestrates infrastructure deployment:
+
+**Previous Approach (Multiple Module Calls):**
+
+```terraform
+# ❌ Old: Each directory was a separate module
+module "networking" {
+  source             = "./networking"
+  vpc_cidr           = var.vpc_cidr
+  availability_zones = var.availability_zones
+}
+
+module "security_groups" {
+  source  = "./security-groups"
+  vpc_id  = module.networking.vpc_id  # Cross-module dependency
+  admin_ips = var.admin_ips
+}
+
+module "jenkins" {
+  source             = "./jenkins"
+  subnet_id          = module.networking.subnet_ids[0]  # Cross-module dependency
+  security_group_ids = module.security_groups.sg_ids    # Cross-module dependency
+  ami_id             = var.ec2_ami_id
+}
+
+module "load_balancer" {
+  source      = "./load-balancer"
+  vpc_id      = module.networking.vpc_id      # Cross-module dependency
+  subnet_ids  = module.networking.subnet_ids  # Cross-module dependency
+  target_id   = module.jenkins.instance_id    # Cross-module dependency
+}
+```
+
+**Issues with this approach:**
+
+- ⚠️ **Complex Dependency Chain**: Each module depends on outputs from previous modules
+- ⚠️ **Verbose Configuration**: Variables must be passed multiple times across module boundaries
+- ⚠️ **Implicit Ordering**: Terraform must determine correct execution order based on dependencies
+- ⚠️ **Difficult Refactoring**: Moving resources between modules requires updating multiple dependency chains
+- ⚠️ **State Management**: Each module maintains separate state sections, complicating troubleshooting
+
+**Current Approach (Unified Module):**
+
+```terraform
+# ✅ New: Single module encapsulates entire infrastructure
+module "jenkins_infrastructure" {
+  source = "./modules"  # Single directory with all .tf files
+
+  # Input variables (passed once)
+  vpc_cidr            = var.vpc_cidr
+  vpc_name            = var.vpc_name
+  cidr_public_subnet  = var.cidr_public_subnet
+  availability_zones  = var.availability_zones
+  admin_ips           = local.admin_ips
+  ami_id              = var.ec2_ami_id
+  instance_type       = "t3.small"
+  lb_name             = "jenkinsDemoGitea-alb"
+  # ... all other variables
+}
+```
+
+**Advantages of unified module:**
+
+- ✅ **Single Module Call**: `main.tf` becomes dramatically simpler (50+ lines → 30 lines)
+- ✅ **Internal Dependencies**: Resources reference each other directly within the module (`aws_vpc.main.id`)
+- ✅ **No Cross-Module Variables**: Eliminates the need for `module.networking.vpc_id` patterns
+- ✅ **Atomic Deployment**: Entire infrastructure treated as one cohesive unit
+- ✅ **Simplified State**: Single module state section instead of multiple
+- ✅ **Easier Testing**: Can validate entire stack with one `terraform plan`
+
+**Key Principle:**
+
+> When modules are tightly coupled and always deployed together (like VPC → Security Groups → EC2 → Load Balancer), treating them as a **unified module** eliminates artificial boundaries and simplifies architecture. The physical file separation (`networking.tf`, `jenkins.tf`, etc.) remains for code organization, but Terraform sees them as one logical unit.
+
+**Trade-off:**
+
+This pattern sacrifices **modularity** (can't deploy networking independently) in favor of **simplicity** (no complex inter-module dependencies). For this Jenkins CI/CD infrastructure where all components are interdependent, this trade-off is appropriate.
